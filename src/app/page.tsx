@@ -23,6 +23,10 @@ const CustomBlocksSection = dynamic(() => import("@/components/home/CustomBlocks
   ssr: false,
 });
 
+const AnnouncementsSection = dynamic(() => import("@/components/home/AnnouncementsSection"), {
+  ssr: false,
+});
+
 export default function HomePage() {
   return (
     <div className="flex flex-col min-h-screen bg-brand-dark-900 text-slate-100 overflow-x-hidden font-ibm">
@@ -31,6 +35,9 @@ export default function HomePage() {
 
       {/* 2. Media Logo Marquee */}
       <MediaMarquee />
+
+      {/* 3. Coordinator Announcements & Upcoming Meetings */}
+      <AnnouncementsSection />
 
       {/* 3. Book Store (50 SAR) */}
       <BooksSection />

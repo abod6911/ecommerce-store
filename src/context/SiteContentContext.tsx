@@ -22,6 +22,19 @@ export interface CustomBlockItem {
   ctaHref: string;
 }
 
+export interface AnnouncementItem {
+  id: string;
+  type: "MEETING" | "EVENT" | "COURSE" | "NOTICE";
+  title: string;
+  dateLabel: string;
+  timeLabel: string;
+  locationLabel: string;
+  details: string;
+  ctaLabel: string;
+  ctaHref: string;
+  isActive: boolean;
+}
+
 export interface SiteContentState {
   hero: {
     headlineLine1: string;
@@ -45,6 +58,7 @@ export interface SiteContentState {
   services: TrainingTrackItem[];
   consultations: ConsultationService[];
   customBlocks: CustomBlockItem[];
+  announcements: AnnouncementItem[];
 }
 
 const DEFAULT_SITE_CONTENT: SiteContentState = {
@@ -71,6 +85,7 @@ const DEFAULT_SITE_CONTENT: SiteContentState = {
   services: TRAINING_TRACKS_DATA,
   consultations: CONSULTATION_SERVICES,
   customBlocks: [],
+  announcements: [],
 };
 
 const STORAGE_KEY = "alshawa_site_content_v1";
@@ -85,6 +100,7 @@ interface SiteContentContextType {
   setServices: (services: TrainingTrackItem[]) => void;
   setConsultations: (consultations: ConsultationService[]) => void;
   setCustomBlocks: (blocks: CustomBlockItem[]) => void;
+  setAnnouncements: (announcements: AnnouncementItem[]) => void;
   resetToDefaults: () => void;
 }
 
@@ -114,6 +130,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
             ? parsed.consultations
             : DEFAULT_SITE_CONTENT.consultations,
           customBlocks: Array.isArray(parsed.customBlocks) ? parsed.customBlocks : [],
+          announcements: Array.isArray(parsed.announcements) ? parsed.announcements : [],
         });
       }
     } catch (e) {
@@ -152,6 +169,8 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
     persist({ ...content, consultations });
   const setCustomBlocks = (customBlocks: CustomBlockItem[]) =>
     persist({ ...content, customBlocks });
+  const setAnnouncements = (announcements: AnnouncementItem[]) =>
+    persist({ ...content, announcements });
 
   const resetToDefaults = () => {
     setContent(DEFAULT_SITE_CONTENT);
@@ -172,6 +191,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
         setServices,
         setConsultations,
         setCustomBlocks,
+        setAnnouncements,
         resetToDefaults,
       }}
     >

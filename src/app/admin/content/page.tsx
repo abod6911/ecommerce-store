@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import AdminHeader from "@/components/admin/AdminHeader";
-import { useSiteContent, CustomBlockItem } from "@/context/SiteContentContext";
+import { useSiteContent, CustomBlockItem, AnnouncementItem } from "@/context/SiteContentContext";
 import { BookItem, CourseItem, TrainingTrackItem } from "@/data/mockData";
 import {
   Save,
@@ -16,9 +16,10 @@ import {
   Layout,
   Sparkles,
   CheckCircle2,
+  Megaphone,
 } from "lucide-react";
 
-type TabKey = "hero" | "books" | "courses" | "services" | "consultations" | "custom";
+type TabKey = "announcements" | "hero" | "books" | "courses" | "services" | "consultations" | "custom";
 
 export default function AdminContentManagerPage() {
   const {
@@ -29,11 +30,30 @@ export default function AdminContentManagerPage() {
     setCourses,
     setServices,
     setCustomBlocks,
+    setAnnouncements,
     resetToDefaults,
   } = useSiteContent();
 
-  const [activeTab, setActiveTab] = useState<TabKey>("hero");
+  const [activeTab, setActiveTab] = useState<TabKey>("announcements");
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  // Add New Coordinator Announcement / Meeting
+  const handleAddAnnouncement = () => {
+    const newItem: AnnouncementItem = {
+      id: `ann-${Date.now()}`,
+      type: "MEETING",
+      title: "لقاء أو اجتماع جديد مع المستشار أحمد الشوا",
+      dateLabel: "الخميس القادم",
+      timeLabel: "08:00 مساءً بتوقيت مكة",
+      locationLabel: "عن بُعد عبر Zoom",
+      details: "اكتب تفاصيل الاجتماع أو اللقاء أو الإعلان هنا ليظهر للزوار على جميع المنصات.",
+      ctaLabel: "احجز مقعدك الآن",
+      ctaHref: "/#booking",
+      isActive: true,
+    };
+    setAnnouncements([newItem, ...(content.announcements || [])]);
+    notifySaved("تمت إضافة إعلان المنسق ونشره على الموقع!");
+  };
 
   const notifySaved = (msg = "تم حفظ التعديلات وتطبيقها على الموقع فوراً ✨") => {
     setSavedNotice(msg);
@@ -124,6 +144,7 @@ export default function AdminContentManagerPage() {
   };
 
   const TABS: { key: TabKey; label: string; icon: any }[] = [
+    { key: "announcements", label: `إعلانات المنسق (${(content.announcements || []).length})`, icon: Megaphone },
     { key: "hero", label: "الواجهة والبيانات الأساسية", icon: Layout },
     { key: "books", label: `الكتب (${content.books.length})`, icon: BookOpen },
     { key: "courses", label: `الدورات (${content.courses.length})`, icon: GraduationCap },
@@ -191,6 +212,194 @@ export default function AdminContentManagerPage() {
             );
           })}
         </div>
+
+        {/* TAB 0: COORDINATOR ANNOUNCEMENTS */}
+        {activeTab === "announcements" && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-alexandria font-bold text-base text-white">
+                  إعلانات المنسق واللقاءات والاجتماعات
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  أضف إعلان اجتماع، لقاء مباشر، دورة قادمة، أو تنويه ليظهر في الموقع على الجوال والكمبيوتر.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddAnnouncement}
+                className="px-4 py-2.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-bold text-xs flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>إضافة إعلان / لقاء جديد</span>
+              </button>
+            </div>
+
+            {(content.announcements || []).length === 0 ? (
+              <div className="p-8 rounded-3xl bg-brand-dark-900 border border-white/10 text-center text-xs text-slate-400">
+                لا توجد إعلانات حالياً. اضغط على &quot;إضافة إعلان / لقاء جديد&quot; لنشر إعلان اجتماع أو لقاء يظهر للزوار.
+              </div>
+            ) : (
+              (content.announcements || []).map((ann, idx) => (
+                <div key={ann.id} className="rounded-3xl bg-brand-dark-900 border border-white/10 p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                    <span className="font-bold text-sm text-brand-amber-300">
+                      إعلان #{idx + 1}: {ann.title}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = [...content.announcements];
+                          updated[idx] = { ...ann, isActive: !ann.isActive };
+                          setAnnouncements(updated);
+                          notifySaved(ann.isActive ? "تم إخفاء الإعلان." : "تم تفعيل الإعلان.");
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${
+                          ann.isActive
+                            ? "bg-brand-emerald-500/20 text-brand-emerald-300 border-brand-emerald-500/40"
+                            : "bg-white/5 text-slate-400 border-white/10"
+                        }`}
+                      >
+                        {ann.isActive ? "منشور الآن" : "مخفي"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAnnouncements(content.announcements.filter((a) => a.id !== ann.id));
+                          notifySaved("تم حذف الإعلان.");
+                        }}
+                        className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>حذف</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-400">نوع الإعلان</label>
+                      <select
+                        value={ann.type}
+                        onChange={(e) => {
+                          const updated = [...content.announcements];
+                          updated[idx] = { ...ann, type: e.target.value as AnnouncementItem["type"] };
+                          setAnnouncements(updated);
+                        }}
+                        className="w-full p-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white"
+                      >
+                        <option value="MEETING">اجتماع قادم</option>
+                        <option value="EVENT">لقاء مباشر</option>
+                        <option value="COURSE">إعلان دورة</option>
+                        <option value="NOTICE">تنويه هام</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="text-xs text-slate-400">عنوان الإعلان / الاجتماع</label>
+                      <input
+                        type="text"
+                        value={ann.title}
+                        onChange={(e) => {
+                          const updated = [...content.announcements];
+                          updated[idx] = { ...ann, title: e.target.value };
+                          setAnnouncements(updated);
+                        }}
+                        className="w-full p-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-400">اليوم والتاريخ (مثال: الخميس 15 ديسمبر)</label>
+                      <input
+                        type="text"
+                        value={ann.dateLabel}
+                        onChange={(e) => {
+                          const updated = [...content.announcements];
+                          updated[idx] = { ...ann, dateLabel: e.target.value };
+                          setAnnouncements(updated);
+                        }}
+                        className="w-full p-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-400">الوقت (مثال: 08:00 مساءً)</label>
+                      <input
+                        type="text"
+                        value={ann.timeLabel}
+                        onChange={(e) => {
+                          const updated = [...content.announcements];
+                          updated[idx] = { ...ann, timeLabel: e.target.value };
+                          setAnnouncements(updated);
+                        }}
+                        className="w-full p-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-400">المكان أو المنصة</label>
+                      <input
+                        type="text"
+                        value={ann.locationLabel}
+                        onChange={(e) => {
+                          const updated = [...content.announcements];
+                          updated[idx] = { ...ann, locationLabel: e.target.value };
+                          setAnnouncements(updated);
+                        }}
+                        className="w-full p-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1 md:col-span-3">
+                      <label className="text-xs text-slate-400">التفاصيل</label>
+                      <textarea
+                        rows={2}
+                        value={ann.details}
+                        onChange={(e) => {
+                          const updated = [...content.announcements];
+                          updated[idx] = { ...ann, details: e.target.value };
+                          setAnnouncements(updated);
+                        }}
+                        className="w-full p-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs text-slate-400">نص الزر (اختياري)</label>
+                      <input
+                        type="text"
+                        value={ann.ctaLabel}
+                        onChange={(e) => {
+                          const updated = [...content.announcements];
+                          updated[idx] = { ...ann, ctaLabel: e.target.value };
+                          setAnnouncements(updated);
+                        }}
+                        className="w-full p-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white"
+                      />
+                    </div>
+
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="text-xs text-slate-400">رابط الزر</label>
+                      <input
+                        type="text"
+                        value={ann.ctaHref}
+                        onChange={(e) => {
+                          const updated = [...content.announcements];
+                          updated[idx] = { ...ann, ctaHref: e.target.value };
+                          setAnnouncements(updated);
+                        }}
+                        className="w-full p-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
 
         {/* TAB 1: HERO & PROFILE */}
         {activeTab === "hero" && (
