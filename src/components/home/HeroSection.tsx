@@ -125,7 +125,7 @@ export default function HeroSection() {
               <div className="pt-3.5 pb-1 px-2 flex items-center justify-between gap-3 text-right">
                 <div>
                   <p className="font-alexandria font-bold text-sm sm:text-base text-[#F5F2EB]">
-                    أحمد محمد الشوا
+                    أحمد الشوا
                   </p>
                   <p className="text-xs text-stone-400 mt-0.5">
                     مستشار ومدرب تسويق رقمي — جدة (حضورياً وعن بُعد)

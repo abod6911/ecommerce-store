@@ -796,7 +796,7 @@ export default function AccountPage() {
                       أ
                     </div>
                     <div>
-                      <p className="font-bold text-white">أحمد محمد الشوا (مالك المنصة)</p>
+                      <p className="font-bold text-white">أحمد الشوا (مالك المنصة)</p>
                       <p className="text-slate-400 font-mono">admin@ahmedalshawa.com</p>
                     </div>
                   </div>

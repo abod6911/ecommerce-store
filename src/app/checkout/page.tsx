@@ -112,6 +112,24 @@ export default function CheckoutPage() {
     setOrderCompleted(true);
     setIsSubmitting(false);
     clearCart();
+
+    const whatsappMsg = [
+      `مرحباً أستاذ أحمد الشوا، أرغب في تأكيد الطلب رقم (${ordNum}):`,
+      `الاسم: ${formData.name}`,
+      `الجوال: ${formData.phone}`,
+      `المدينة: ${selectedCity}`,
+      `العنوان: ${formData.district} - ${formData.streetAddress}`,
+      `المنتجات: ${primaryBookTitle}`,
+      `الإجمالي: ${formatSAR(finalTotal)}`,
+      formData.notes ? `ملاحظات: ${formData.notes}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    window.open(
+      `https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}?text=${encodeURIComponent(whatsappMsg)}`,
+      "_blank"
+    );
   };
 
   if (orderCompleted) {
@@ -391,91 +409,18 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* Section 3: Payment Method Selector */}
-              <div className="p-6 sm:p-7 rounded-3xl bg-brand-dark-850/80 border border-brand-emerald-500/20 shadow-xl space-y-5 backdrop-blur-md">
+              {/* Section 3: Direct WhatsApp Order Confirmation */}
+              <div className="p-6 sm:p-7 rounded-3xl bg-brand-dark-850/80 border border-brand-emerald-500/20 shadow-xl space-y-4 backdrop-blur-md">
                 <div className="flex items-center gap-2.5 pb-3 border-b border-white/10">
                   <div className="w-7 h-7 rounded-lg bg-brand-emerald-500/20 text-brand-emerald-400 flex items-center justify-center font-bold text-xs">
                     3
                   </div>
-                  <h3 className="font-alexandria font-bold text-white text-base">طريقة الدفع</h3>
+                  <h3 className="font-alexandria font-bold text-white text-base">تأكيد الطلب عبر الواتساب</h3>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
-                  {/* Mada */}
-                  <div
-                    onClick={() => setPaymentMethod("MADA")}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
-                      paymentMethod === "MADA"
-                        ? "bg-brand-emerald-950/70 border-brand-emerald-500 shadow-emerald-glow"
-                        : "bg-white/5 border-white/10 hover:border-white/20"
-                    }`}
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <CreditCard className="w-4 h-4 text-brand-amber-400" />
-                        <span className="font-bold text-white">بطاقة مدى (MADA)</span>
-                      </div>
-                      <p className="text-[11px] text-slate-300">دفع فوري بالبطاقة البنكية السعودية</p>
-                    </div>
-                    {paymentMethod === "MADA" && <Check className="w-4 h-4 text-brand-emerald-400" />}
-                  </div>
-
-                  {/* Apple Pay */}
-                  <div
-                    onClick={() => setPaymentMethod("APPLE_PAY")}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
-                      paymentMethod === "APPLE_PAY"
-                        ? "bg-brand-emerald-950/70 border-brand-emerald-500 shadow-emerald-glow"
-                        : "bg-white/5 border-white/10 hover:border-white/20"
-                    }`}
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-white"> Apple Pay</span>
-                      </div>
-                      <p className="text-[11px] text-slate-300">دفع سريع وآمن بلمسة واحدة</p>
-                    </div>
-                    {paymentMethod === "APPLE_PAY" && <Check className="w-4 h-4 text-brand-emerald-400" />}
-                  </div>
-
-                  {/* Visa / MasterCard */}
-                  <div
-                    onClick={() => setPaymentMethod("CREDIT_CARD")}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
-                      paymentMethod === "CREDIT_CARD"
-                        ? "bg-brand-emerald-950/70 border-brand-emerald-500 shadow-emerald-glow"
-                        : "bg-white/5 border-white/10 hover:border-white/20"
-                    }`}
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <CreditCard className="w-4 h-4 text-brand-emerald-400" />
-                        <span className="font-bold text-white">فيزا / ماستركارد</span>
-                      </div>
-                      <p className="text-[11px] text-slate-300">بطاقات الائتمان الدولية والمحلية</p>
-                    </div>
-                    {paymentMethod === "CREDIT_CARD" && <Check className="w-4 h-4 text-brand-emerald-400" />}
-                  </div>
-
-                  {/* Cash on Delivery (COD) */}
-                  <div
-                    onClick={() => setPaymentMethod("CASH_ON_DELIVERY")}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
-                      paymentMethod === "CASH_ON_DELIVERY"
-                        ? "bg-brand-amber-950/70 border-brand-amber-400 shadow-gold-glow"
-                        : "bg-white/5 border-white/10 hover:border-white/20"
-                    }`}
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Truck className="w-4 h-4 text-brand-amber-400" />
-                        <span className="font-bold text-white">الدفع عند الاستلام (COD)</span>
-                      </div>
-                      <p className="text-[11px] text-slate-300">ادفع نقداً لمندوب التوصيل بجدة</p>
-                    </div>
-                    {paymentMethod === "CASH_ON_DELIVERY" && <Check className="w-4 h-4 text-brand-amber-400" />}
-                  </div>
-                </div>
+                <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+                  لا يوجد دفع إلكتروني عبر الموقع. عند الضغط على زر التأكيد سيتم تحويلك مباشرة إلى واتساب المستشار أحمد الشوا لإرسال تفاصيل طلبك وتنسيق الاستلام والتوصيل.
+                </p>
               </div>
             </div>
 
@@ -570,11 +515,11 @@ export default function CheckoutPage() {
                   className="w-full py-4 rounded-2xl bg-gradient-to-r from-brand-amber-400 via-brand-amber-500 to-brand-amber-600 text-slate-950 font-alexandria font-black text-sm flex items-center justify-center gap-2 shadow-gold-glow hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-50"
                 >
                   {isSubmitting ? (
-                    <span>جاري معالجة الطلب المشفر...</span>
+                    <span>جاري تجهيز الطلب...</span>
                   ) : (
                     <>
-                      <Lock className="w-4 h-4" />
-                      <span>تأكيد الطلب والدفع ({formatSAR(finalTotal)})</span>
+                      <Send className="w-4 h-4" />
+                      <span>إرسال الطلب عبر الواتساب ({formatSAR(finalTotal)})</span>
                     </>
                   )}
                 </button>

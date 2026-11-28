@@ -138,7 +138,7 @@ export default function DigitalInvoiceModal({
                 </div>
                 <div>
                   <h4 className="font-alexandria font-bold text-lg text-white print:text-black">
-                    المستشار أحمد محمد الشوا
+                    المستشار أحمد الشوا
                   </h4>
                   <p className="text-xs text-brand-emerald-400 print:text-emerald-800 font-medium">
                     مدرب تسويق معتمد من المؤسسة العامة للتدريب التقني والمهني (TVTC)

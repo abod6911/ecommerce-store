@@ -38,7 +38,7 @@ export default function AboutSection() {
               <div className="relative aspect-[4/4.6] rounded-xl overflow-hidden bg-brand-dark-950">
                 <img
                   src={getAssetPath("/images/ahmed-alshawa-about.jpg")}
-                  alt="أحمد محمد الشوا"
+                  alt="أحمد الشوا"
                   className="w-full h-full object-cover object-top"
                   loading="lazy"
                   decoding="async"

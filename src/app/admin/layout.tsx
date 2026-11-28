@@ -26,11 +26,11 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
 
   const isUnlocked = isAdminAuthenticated || isSupabaseAdmin;
 
-  const handleUnlock = (e: React.FormEvent) => {
+  const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = authenticateAdmin(pinInput);
+    const success = await authenticateAdmin(pinInput);
     if (!success) {
-      setErrorMsg("رمز الحماية غير صحيح. يرجى التحقق والمحاولة مرة أخرى.");
+      setErrorMsg("رمز الحماية غير صحيح أو تم حظر المحاولات مؤقتاً.");
     }
   };
 

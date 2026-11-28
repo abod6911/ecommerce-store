@@ -140,7 +140,7 @@ export default function AdminSidebar() {
       <div className="pt-4 border-t border-white/10 space-y-3">
         <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
           <div className="space-y-0.5">
-            <span className="font-bold text-xs text-white block">أحمد محمد الشوا</span>
+            <span className="font-bold text-xs text-white block">أحمد الشوا</span>
             <span className="text-[10px] text-brand-emerald-400 font-medium block">
               المدير العام والمستشار المعتمد
             </span>

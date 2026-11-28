@@ -63,7 +63,7 @@ export interface SiteContentState {
 
 const DEFAULT_SITE_CONTENT: SiteContentState = {
   hero: {
-    headlineLine1: "أحمد محمد الشوا",
+    headlineLine1: "أحمد الشوا",
     headlineLine2: "التسويق أساس نجاح أي مشروع",
     subheadline:
       "خبرة عملية تتجاوز عشرين عاماً في صياغة الخطط التسويقية، تأهيل فرق المبيعات، وتقديم الاستشارات التنفيذية لأصحاب المشاريع في المملكة العربية السعودية.",

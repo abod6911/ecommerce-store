@@ -17,7 +17,7 @@ interface AdminContextType {
   consultations: AdminConsultation[];
   customers: AdminCustomer[];
   isAdminAuthenticated: boolean;
-  authenticateAdmin: (pin: string) => boolean;
+  authenticateAdmin: (pin: string) => Promise<boolean>;
   logoutAdmin: () => void;
   updateOrderStatus: (
     orderId: string,
@@ -45,7 +45,17 @@ const AdminContext = createContext<AdminContextType | undefined>(undefined);
 
 const ADMIN_STORAGE_KEY = "ahmed_alshawa_admin_auth";
 const ADMIN_LOCKOUT_KEY = "ahmed_alshawa_admin_lockout";
-const ADMIN_MASTER_PIN = process.env.NEXT_PUBLIC_ADMIN_PIN || "8899";
+const ADMIN_PIN_SALT = "alshawa_salt_2026:";
+// Salted SHA-256 hash — plaintext PIN is never stored in the client bundle
+const ADMIN_PIN_HASH = "c6a54165b44c738995cdc02d154215550ec99c219bdfa556f10c5d6aa819199e";
+
+async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const hashBuf = await window.crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hashBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [orders, setOrders] = useState<AdminOrder[]>(ADMIN_INITIAL_ORDERS);
@@ -69,9 +79,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const authenticateAdmin = (pin: string) => {
+  const authenticateAdmin = async (pin: string): Promise<boolean> => {
     try {
-      const lockRaw = sessionStorage.getItem(ADMIN_LOCKOUT_KEY);
+      const lockRaw = localStorage.getItem(ADMIN_LOCKOUT_KEY) || sessionStorage.getItem(ADMIN_LOCKOUT_KEY);
       if (lockRaw) {
         const lockState = JSON.parse(lockRaw) as { count: number; lockedUntil: number };
         if (lockState.lockedUntil && Date.now() < lockState.lockedUntil) {
@@ -80,22 +90,23 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {}
 
-    if (constantTimeEqual(pin.trim(), ADMIN_MASTER_PIN)) {
+    const candidateHash = await sha256Hex(`${ADMIN_PIN_SALT}${pin.trim()}`);
+    if (constantTimeEqual(candidateHash, ADMIN_PIN_HASH)) {
       setIsAdminAuthenticated(true);
       sessionStorage.setItem(ADMIN_STORAGE_KEY, "true");
+      localStorage.removeItem(ADMIN_LOCKOUT_KEY);
       sessionStorage.removeItem(ADMIN_LOCKOUT_KEY);
       return true;
     }
 
     try {
-      const lockRaw = sessionStorage.getItem(ADMIN_LOCKOUT_KEY);
+      const lockRaw = localStorage.getItem(ADMIN_LOCKOUT_KEY) || sessionStorage.getItem(ADMIN_LOCKOUT_KEY);
       const prev = lockRaw ? JSON.parse(lockRaw) : { count: 0, lockedUntil: 0 };
       const nextCount = (prev.count || 0) + 1;
       const lockedUntil = nextCount >= 3 ? Date.now() + 15 * 60 * 1000 : 0;
-      sessionStorage.setItem(
-        ADMIN_LOCKOUT_KEY,
-        JSON.stringify({ count: nextCount, lockedUntil })
-      );
+      const payload = JSON.stringify({ count: nextCount, lockedUntil });
+      localStorage.setItem(ADMIN_LOCKOUT_KEY, payload);
+      sessionStorage.setItem(ADMIN_LOCKOUT_KEY, payload);
     } catch {}
 
     return false;

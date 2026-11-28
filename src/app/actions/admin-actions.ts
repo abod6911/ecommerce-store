@@ -202,7 +202,7 @@ export async function fetchUsersForDelegation(searchQuery = ""): Promise<{ succe
       const demoUsers = [
         {
           id: "usr-admin-shawa",
-          full_name: "أحمد محمد الشوا",
+          full_name: "أحمد الشوا",
           email: "admin@ahmedalshawa.com",
           phone: "0555583379",
           role: "super_admin",

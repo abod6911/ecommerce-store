@@ -200,6 +200,7 @@ export default function BookingWidget() {
     setCreatedBookingId(res.booking?.id || bookingId);
     setIsSubmitting(false);
     setIsBooked(true);
+    openWhatsAppConfirmation();
   };
 
   const handleIntakeCompleted = (intakeData: { businessField: string; socialLink: string; marketingChallenge: string }) => {

@@ -214,22 +214,16 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-400">
           <div className="flex items-center gap-2.5 flex-wrap justify-center">
-            <span className="px-3 py-1.5 rounded-lg bg-brand-dark-900 border border-white/[0.08] text-stone-200 font-medium text-xs">
-              مدى MADA
+            <span className="px-3 py-1.5 rounded-lg bg-brand-dark-900 border border-white/[0.08] text-brand-emerald-300 font-medium text-xs">
+              الحجز والطلب المباشر عبر الواتساب
             </span>
             <span className="px-3 py-1.5 rounded-lg bg-brand-dark-900 border border-white/[0.08] text-stone-200 font-medium text-xs">
-              Apple Pay
-            </span>
-            <span className="px-3 py-1.5 rounded-lg bg-brand-dark-900 border border-white/[0.08] text-stone-200 font-medium text-xs">
-              VISA / MasterCard
-            </span>
-            <span className="px-3 py-1.5 rounded-lg bg-brand-dark-900 text-brand-emerald-300 border border-white/[0.08] font-medium text-xs">
-              الدفع عند الاستلام بجدة
+              جدة وجميع مناطق المملكة
             </span>
           </div>
 
           <p className="text-center sm:text-right text-xs">
-            جميع الحقوق محفوظة © 2026 المستشار أحمد محمد الشوا
+            جميع الحقوق محفوظة © 2026 المستشار أحمد الشوا
           </p>
         </div>
       </div>

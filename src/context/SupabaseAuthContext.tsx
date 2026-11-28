@@ -35,7 +35,7 @@ const SupabaseAuthContext = createContext<SupabaseAuthContextType | undefined>(u
 
 const DEMO_SUPER_ADMIN_PROFILE: UserProfile = {
   id: "usr-admin-shawa",
-  fullName: "أحمد محمد الشوا (مالك المنصة)",
+  fullName: "أحمد الشوا (مالك المنصة)",
   email: "admin@ahmedalshawa.com",
   phone: "0555583379",
   role: "super_admin",
@@ -73,8 +73,13 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
       const savedProfile = localStorage.getItem("alshawa_auth_profile");
       if (savedProfile) {
         const parsed = JSON.parse(savedProfile);
-        setProfile(parsed);
-        setUser({ id: parsed.id, email: parsed.email });
+        // Never trust elevated roles from client-side localStorage
+        const safeProfile: UserProfile = {
+          ...parsed,
+          role: parsed.role === "vip_client" ? "vip_client" : "customer",
+        };
+        setProfile(safeProfile);
+        setUser({ id: safeProfile.id, email: safeProfile.email });
       } else {
         setProfile(null);
         setUser(null);
@@ -272,28 +277,13 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
     localStorage.removeItem("alshawa_auth_profile");
   };
 
-  const setAdminRole = (makeAdmin: boolean) => {
-    if (makeAdmin) {
-      setProfile(DEMO_ADMIN_PROFILE);
-      setUser({ id: DEMO_ADMIN_PROFILE.id, email: DEMO_ADMIN_PROFILE.email });
-      localStorage.setItem("alshawa_auth_profile", JSON.stringify(DEMO_ADMIN_PROFILE));
-    } else {
-      setProfile(DEMO_CUSTOMER_PROFILE);
-      setUser({ id: DEMO_CUSTOMER_PROFILE.id, email: DEMO_CUSTOMER_PROFILE.email });
-      localStorage.setItem("alshawa_auth_profile", JSON.stringify(DEMO_CUSTOMER_PROFILE));
-    }
+  const setAdminRole = (_makeAdmin: boolean) => {
+    // Client-side privilege escalation is disabled for security.
+    // Admin roles must be verified via authenticated Supabase server session.
   };
 
-  const setSuperAdminRole = (isSuper: boolean) => {
-    if (isSuper) {
-      setProfile(DEMO_SUPER_ADMIN_PROFILE);
-      setUser({ id: DEMO_SUPER_ADMIN_PROFILE.id, email: DEMO_SUPER_ADMIN_PROFILE.email });
-      localStorage.setItem("alshawa_auth_profile", JSON.stringify(DEMO_SUPER_ADMIN_PROFILE));
-    } else {
-      setProfile(DEMO_CUSTOMER_PROFILE);
-      setUser({ id: DEMO_CUSTOMER_PROFILE.id, email: DEMO_CUSTOMER_PROFILE.email });
-      localStorage.setItem("alshawa_auth_profile", JSON.stringify(DEMO_CUSTOMER_PROFILE));
-    }
+  const setSuperAdminRole = (_isSuper: boolean) => {
+    // Client-side privilege escalation is disabled for security.
   };
 
   const updateProfileLocal = (updates: Partial<UserProfile>) => {
