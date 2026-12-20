@@ -61,7 +61,7 @@ export default function OrderTracking() {
                 ? "HANDED_TO_COURIER"
                 : "CONFIRMED",
             recipientCity: row.shipping_city || "جدة",
-            estimatedDelivery: row.shipping_city === "جدة" ? "نفس اليوم" : "1-3 أيام عمل",
+            estimatedDelivery: "يُحدد عند التأكيد",
             createdAt: row.created_at,
           });
           setNotFoundMsg("");
@@ -94,7 +94,7 @@ export default function OrderTracking() {
               ? "HANDED_TO_COURIER"
               : "CONFIRMED",
           recipientCity: o.shippingCity,
-          estimatedDelivery: o.shippingCity === "جدة" ? "نفس اليوم (3-6 ساعات)" : "1-3 أيام عمل",
+          estimatedDelivery: "يُحدد عند التأكيد",
           createdAt: o.createdAt,
         }));
         ordersPool = [...mapped, ...ordersPool];

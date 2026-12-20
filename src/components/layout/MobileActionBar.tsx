@@ -2,22 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  Calendar,
-  PhoneCall,
-  ShoppingBag,
-  User,
-  Sparkles,
-  LayoutDashboard
-} from "lucide-react";
+import { Calendar, PhoneCall, ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { useSupabaseAuth } from "@/context/SupabaseAuthContext";
 import { INSTRUCTOR_INFO } from "@/data/mockData";
 import { useSiteContent } from "@/context/SiteContentContext";
 
 export default function MobileActionBar() {
   const { itemCount, setIsCartOpen } = useCart();
-  const { profile, isAdmin, openAuthModal } = useSupabaseAuth();
   const { content } = useSiteContent();
   const whatsappNumber = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
 
@@ -62,36 +53,6 @@ export default function MobileActionBar() {
             </span>
           )}
         </button>
-
-        {/* User Profile / Admin / Login Trigger */}
-        {isAdmin ? (
-          <Link
-            href="/admin"
-            className="p-2.5 rounded-xl bg-brand-amber-500/15 border border-brand-amber-500/40 text-brand-amber-300 active:scale-95 transition-all flex items-center justify-center shrink-0"
-            aria-label="لوحة الإدارة"
-          >
-            <LayoutDashboard className="w-4 h-4" />
-          </Link>
-        ) : profile ? (
-          <Link
-            href="/dashboard"
-            className="p-2.5 rounded-xl bg-brand-emerald-500/20 border border-brand-emerald-500/40 text-brand-emerald-300 active:scale-95 transition-all flex items-center justify-center shrink-0"
-            aria-label="حساب المشترك"
-          >
-            <div className="w-4 h-4 rounded-full bg-brand-amber-400 text-slate-950 font-bold text-[10px] flex items-center justify-center">
-              {profile.fullName.slice(0, 1)}
-            </div>
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={() => openAuthModal("login")}
-            className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 active:scale-95 transition-all flex items-center justify-center shrink-0"
-            aria-label="تسجيل الدخول"
-          >
-            <User className="w-4 h-4 text-slate-300" />
-          </button>
-        )}
       </div>
     </div>
   );

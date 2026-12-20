@@ -114,7 +114,6 @@ export default function AccountPage() {
     soundFx.playClick();
     const itemTitle = (order.items && order.items[0]) || order.bookTitle || "كتاب استراتيجيات التسويق الرقمي (النسخة المطبوعة المعتمدة)";
     const totalPrice = Number(order.totalPrice) || 50;
-    const includedVat = Math.round(((totalPrice * 15) / 115) * 100) / 100;
     const inv: InvoiceData = {
       orderNumber: order.orderNumber || "SHW-ORDER",
       invoiceNumber: `INV-${order.orderNumber || "SHW-ORDER"}`,
@@ -133,7 +132,7 @@ export default function AccountPage() {
         },
       ],
       subtotal: totalPrice,
-      vatAmount: includedVat,
+      vatAmount: 0,
       shippingCost: 0,
       total: totalPrice,
       paymentMethod: "تأكيد وتنسيق عبر الواتساب",
@@ -504,7 +503,7 @@ export default function AccountPage() {
                   طلبات الكتب المطبوعة والشحنات
                 </h3>
                 <p className="text-xs text-slate-400">
-                  تتبع مباشر لمسار التوصيل مع سمسا إكسبريس وتحميل الفواتير الضريبية
+                  متابعة الطلبات وعرض الفواتير
                 </p>
               </div>
             </div>

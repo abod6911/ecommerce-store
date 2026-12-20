@@ -10,7 +10,6 @@ import {
   ArrowRight,
   ShoppingBag,
   Sparkles,
-  Tag,
   Send,
   Navigation,
   AlertCircle,
@@ -29,7 +28,6 @@ export default function CheckoutPage() {
     items,
     clearCart,
     subtotal,
-    shippingCost,
     selectedCity,
     setSelectedCity,
   } = useCart();
@@ -59,10 +57,6 @@ export default function CheckoutPage() {
     }
   }, [profile]);
 
-  const [couponCode, setCouponCode] = useState("");
-  const [discountPercent, setDiscountPercent] = useState(0);
-  const [couponError, setCouponError] = useState("");
-  const [couponSuccess, setCouponSuccess] = useState("");
   const [formError, setFormError] = useState("");
   const [gpsStatus, setGpsStatus] = useState("");
 
@@ -75,26 +69,6 @@ export default function CheckoutPage() {
   const [completedCity, setCompletedCity] = useState("");
   const [completedDistrict, setCompletedDistrict] = useState("");
   const [completedWhatsappUrl, setCompletedWhatsappUrl] = useState("");
-
-  const handleApplyCoupon = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const normalized = couponCode.trim().toUpperCase();
-    if (!normalized) {
-      setDiscountPercent(0);
-      setCouponError("");
-      setCouponSuccess("");
-      return;
-    }
-    if (normalized === "ALSHAWA10" || normalized === "VIP10") {
-      setDiscountPercent(0.1);
-      setCouponSuccess("تم تطبيق خصم 10% بنجاح!");
-      setCouponError("");
-    } else {
-      setDiscountPercent(0);
-      setCouponError("كود الخصم غير صالح أو منتهي الصلاحية.");
-      setCouponSuccess("");
-    }
-  };
 
   const handleUseLocation = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -119,10 +93,8 @@ export default function CheckoutPage() {
   };
 
   const hasPhysicalBooks = items.some((i) => i.type === "PHYSICAL_BOOK");
-  const discountAmount = Math.round(subtotal * discountPercent * 100) / 100;
-  const pricingSummary = calculateCartSummary(subtotal, shippingCost, discountAmount);
+  const pricingSummary = calculateCartSummary(subtotal, 0, 0);
   const finalTotal = pricingSummary.total;
-  const finalVat = pricingSummary.vatAmount;
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,7 +132,6 @@ export default function CheckoutPage() {
       quantity: totalQuantity,
       amountSar: finalTotal,
       items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
-      couponCode: couponCode.trim() || undefined,
       paymentMethod: mappedPaymentMethod,
       notes: formData.notes.trim(),
     });
@@ -185,7 +156,7 @@ export default function CheckoutPage() {
       trackingNumber: trkCode,
       status: "CONFIRMED",
       recipientCity: `${selectedCity}${formData.district ? ` - ${formData.district}` : ""}`,
-      estimatedDelivery: selectedCity === "جدة" ? "نفس اليوم (خلال 3-6 ساعات)" : "1-3 أيام عمل",
+      estimatedDelivery: "يُحدد عند التأكيد",
       createdAt: nowIso,
     });
 
@@ -223,8 +194,8 @@ export default function CheckoutPage() {
       hasPhysicalBooks ? `المدينة: ${selectedCity}` : "",
       hasPhysicalBooks ? `العنوان: ${fullAddress}` : "",
       `المنتجات: ${primaryBookTitle}`,
-      couponSuccess ? `كوبون الخصم: ${couponCode.trim().toUpperCase()} (-10%)` : "",
-      `الإجمالي: ${formatSAR(finalTotal)}`,
+      `مجموع المنتجات: ${formatSAR(finalTotal)}`,
+      hasPhysicalBooks ? `التوصيل: يُحدد عند التأكيد` : "",
       formData.notes.trim() ? `ملاحظات: ${formData.notes.trim()}` : "",
     ]
       .filter(Boolean)
@@ -292,12 +263,10 @@ export default function CheckoutPage() {
               <Truck className="w-5 h-5 text-brand-emerald-400 shrink-0" />
               <div>
                 <h5 className="font-bold text-white text-xs sm:text-sm">
-                  {completedCity === "جدة"
-                    ? "توصيل مندوب جدة السريع (خلال 3 إلى 6 ساعات)"
-                    : "شحن سمسا إكسبريس (SMSA Express)"}
+                  توصيل داخل جدة وشحن لكافة مدن المملكة
                 </h5>
                 <p className="text-xs text-brand-emerald-300 mt-0.5">
-                  رقم المتابعة المبدئي: <span className="font-mono font-bold">{completedTrackingCode}</span>
+                  يُحدد سعر وموعد التوصيل عند التأكيد عبر الواتساب • رقم المتابعة: <span className="font-mono font-bold">{completedTrackingCode}</span>
                 </p>
               </div>
             </div>
@@ -446,7 +415,7 @@ export default function CheckoutPage() {
                       >
                         {SAUDI_CITIES.map((c) => (
                           <option key={c.name} value={c.name}>
-                            {c.name} {c.isLocal ? "(توصيل فوري مجاني)" : `(شحن ${c.shippingDays})`}
+                            {c.name}
                           </option>
                         ))}
                       </select>
@@ -588,59 +557,22 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
-                {/* Coupon Input */}
-                <div className="pt-3 border-t border-white/10 space-y-2">
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Tag className="w-4 h-4 text-slate-500 absolute top-3 right-3" />
-                      <input
-                        type="text"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value)}
-                        placeholder="أدخل كود الخصم إن وجد"
-                        className="w-full pr-9 pl-3 py-2.5 rounded-xl bg-brand-dark-900 border border-white/15 text-xs text-white uppercase focus:outline-none focus:border-brand-amber-400"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleApplyCoupon}
-                      className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition-all"
-                    >
-                      تطبيق
-                    </button>
-                  </div>
-                  {couponSuccess && <p className="text-xs text-brand-emerald-400 font-semibold">{couponSuccess}</p>}
-                  {couponError && <p className="text-xs text-red-400 font-semibold">{couponError}</p>}
-                </div>
-
                 {/* Price Breakdown */}
                 <div className="space-y-2.5 pt-3 border-t border-white/10 text-xs sm:text-sm">
                   <div className="flex justify-between text-slate-400">
-                    <span>المجموع الفرعي:</span>
+                    <span>مجموع المنتجات:</span>
                     <span className="text-white font-medium">{formatSAR(subtotal)}</span>
                   </div>
 
-                  {discountAmount > 0 && (
-                    <div className="flex justify-between text-brand-emerald-400 font-bold">
-                      <span>خصم الكوبون (10%):</span>
-                      <span>-{formatSAR(discountAmount)}</span>
-                    </div>
-                  )}
-
                   <div className="flex justify-between text-slate-400">
-                    <span>منها ضريبة القيمة المضافة (15% مشمولة):</span>
-                    <span className="text-white font-medium">{formatSAR(finalVat)}</span>
-                  </div>
-
-                  <div className="flex justify-between text-slate-400">
-                    <span>تكلفة الشحن ({selectedCity}):</span>
-                    <span className={shippingCost === 0 ? "text-brand-emerald-400 font-bold" : "text-white"}>
-                      {shippingCost === 0 ? "مجاني" : formatSAR(shippingCost)}
+                    <span>التوصيل ({selectedCity}):</span>
+                    <span className="text-brand-emerald-300 font-medium">
+                      يُحدد عند التأكيد
                     </span>
                   </div>
 
                   <div className="pt-3 border-t border-white/10 flex justify-between text-base font-bold text-white">
-                    <span>الإجمالي النهائي:</span>
+                    <span>المجموع (قبل التوصيل):</span>
                     <span className="font-alexandria font-black text-xl text-brand-amber-300">
                       {formatSAR(finalTotal)}
                     </span>
@@ -669,13 +601,6 @@ export default function CheckoutPage() {
                     </>
                   )}
                 </button>
-
-                <div className="text-xs text-slate-400 text-center space-y-1">
-                  <p>بالضغط على تأكيد الطلب، فإنك توافق على الشروط وسياسة الخصوصية.</p>
-                  <p className="text-brand-emerald-400 font-semibold">
-                    ✓ ضمان استرجاع خلال 14 يوماً في حال عدم الرضا التام
-                  </p>
-                </div>
               </div>
             </div>
           </form>

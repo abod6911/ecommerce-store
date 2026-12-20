@@ -20,7 +20,6 @@ export interface CreateOrderParams {
   quantity: number;
   amountSar: number;
   items?: Array<{ id: string; quantity: number }>;
-  couponCode?: string;
   paymentMethod: PaymentMethod;
   notes?: string;
 }
@@ -102,7 +101,6 @@ export async function createBookOrder(params: CreateOrderParams) {
       items: params.items,
       quantity: params.quantity,
       shippingCity: cleanCity,
-      couponCode: params.couponCode,
     });
 
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);

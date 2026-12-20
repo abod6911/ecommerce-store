@@ -82,11 +82,8 @@ export function computeVerifiedOrderTotal(params: {
   items?: Array<{ id: string; quantity: number }>;
   quantity?: number;
   shippingCity: string;
-  couponCode?: string;
 }): { subtotal: number; shippingCost: number; vatAmount: number; totalSar: number } {
-  const catalog = [...BOOKS_DATA, ...COURSES_DATA];
   let subtotal = 0;
-  let hasPhysicalBook = false;
 
   if (params.items && params.items.length > 0) {
     for (const entry of params.items) {
@@ -96,31 +93,16 @@ export function computeVerifiedOrderTotal(params: {
       const matched = foundBook || foundCourse;
       if (matched) {
         subtotal += matched.price * qty;
-        if (foundBook) hasPhysicalBook = true;
       } else {
-        // Fallback minimum book price if custom CMS book was ordered
         subtotal += 50 * qty;
-        hasPhysicalBook = true;
       }
     }
   } else {
     const qty = Math.max(1, Math.min(50, Math.floor(Number(params.quantity) || 1)));
     const defaultBookPrice = BOOKS_DATA[0]?.price ?? 50;
     subtotal = defaultBookPrice * qty;
-    hasPhysicalBook = true;
   }
 
-  const cityObj = SAUDI_CITIES.find((c) => c.name === params.shippingCity);
-  const shippingCost = hasPhysicalBook ? (cityObj ? cityObj.cost : params.shippingCity === "جدة" ? 0 : 25) : 0;
-
-  const normalizedCoupon = (params.couponCode || "").trim().toUpperCase();
-  const discountRate = normalizedCoupon === "ALSHAWA10" || normalizedCoupon === "VIP10" ? 0.1 : 0;
-  const discount = Math.round(subtotal * discountRate * 100) / 100;
-  const discountedSubtotal = Math.max(0, subtotal - discount);
-
-  // Prices shown across the store are VAT-inclusive (15% Saudi VAT)
-  const vatAmount = Math.round(((discountedSubtotal * 15) / 115) * 100) / 100;
-  const totalSar = Math.max(0, Math.round((discountedSubtotal + shippingCost) * 100) / 100);
-
-  return { subtotal, shippingCost, vatAmount, totalSar };
+  const totalSar = Math.max(0, Math.round(subtotal * 100) / 100);
+  return { subtotal: totalSar, shippingCost: 0, vatAmount: 0, totalSar };
 }

@@ -44,7 +44,7 @@ export default function AdminOverviewPage() {
             </div>
 
             <Link
-              href="/admin/orders"
+              href="/shawa-panel/orders"
               className="text-xs text-brand-amber-300 hover:underline flex items-center gap-1 font-bold"
             >
               <span>عرض كل الطلبات</span>
@@ -68,7 +68,7 @@ export default function AdminOverviewPage() {
             </div>
 
             <Link
-              href="/admin/bookings"
+              href="/shawa-panel/bookings"
               className="text-xs text-brand-emerald-400 hover:underline flex items-center gap-1 font-bold"
             >
               <span>إدارة كافة المواعيد</span>

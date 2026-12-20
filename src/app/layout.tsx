@@ -14,7 +14,6 @@ import MobileActionBar from "@/components/layout/MobileActionBar";
 // Dynamically load client-only modals & audio player to eliminate main thread blocking on mobile
 const CartDrawer = dynamic(() => import("@/components/common/CartDrawer"), { ssr: false });
 const GlobalAudioPlayer = dynamic(() => import("@/components/audio/GlobalAudioPlayer"), { ssr: false });
-const EmailOtpAuthModal = dynamic(() => import("@/components/auth/EmailOtpAuthModal"), { ssr: false });
 const AbandonedCartModal = dynamic(() => import("@/components/marketing/AbandonedCartModal"), { ssr: false });
 
 const tajawalFont = Tajawal({
@@ -113,7 +112,6 @@ export default function RootLayout({
                   <Footer />
                   <CartDrawer />
                   <GlobalAudioPlayer />
-                  <EmailOtpAuthModal />
                   <AbandonedCartModal />
                   <MobileActionBar />
                 </AudioProvider>

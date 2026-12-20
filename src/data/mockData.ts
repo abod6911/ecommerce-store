@@ -636,14 +636,14 @@ export const JEDDAH_DISTRICTS = [
 ];
 
 export const SAUDI_CITIES = [
-  { name: "جدة", shippingDays: "نفس اليوم (خلال 3-6 ساعات)", cost: 0, isLocal: true },
-  { name: "مكة المكرمة", shippingDays: "خلال 24 ساعة", cost: 20, isLocal: false },
-  { name: "الرياض", shippingDays: "1-2 يوم عمل", cost: 25, isLocal: false },
-  { name: "المدينة المنورة", shippingDays: "1-2 يوم عمل", cost: 25, isLocal: false },
-  { name: "الدمام والخبر", shippingDays: "2-3 أيام عمل", cost: 30, isLocal: false },
-  { name: "الطائف", shippingDays: "1-2 يوم عمل", cost: 25, isLocal: false },
-  { name: "تبوك", shippingDays: "2-3 أيام عمل", cost: 30, isLocal: false },
-  { name: "أبها وخميس مشيط", shippingDays: "2-3 أيام عمل", cost: 30, isLocal: false },
-  { name: "القصيم", shippingDays: "2-3 أيام عمل", cost: 30, isLocal: false },
-  { name: "باقي مدن المملكة", shippingDays: "2-4 أيام عمل", cost: 35, isLocal: false },
+  { name: "جدة", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: true },
+  { name: "مكة المكرمة", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: false },
+  { name: "الرياض", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: false },
+  { name: "المدينة المنورة", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: false },
+  { name: "الدمام والخبر", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: false },
+  { name: "الطائف", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: false },
+  { name: "تبوك", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: false },
+  { name: "أبها وخميس مشيط", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: false },
+  { name: "القصيم", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: false },
+  { name: "باقي مدن المملكة", shippingDays: "يُحدد عند التأكيد", cost: 0, isLocal: false },
 ];

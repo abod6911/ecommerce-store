@@ -72,18 +72,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, selectedCity, isMounted]);
 
-  const hasPhysicalBooks = items.some((i) => i.type === "PHYSICAL_BOOK");
-  const matchedCity = SAUDI_CITIES.find((c) => c.name === selectedCity);
-  const shippingCost = hasPhysicalBooks
-    ? matchedCity
-      ? matchedCity.cost
-      : selectedCity === "جدة"
-      ? 0
-      : 25
-    : 0;
+  const shippingCost = 0;
 
   const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const { vatAmount, total } = calculateCartSummary(subtotal, shippingCost);
+  const { vatAmount, total } = calculateCartSummary(subtotal, 0);
   const itemCount = items.reduce((acc, item) => acc + item.quantity, 0);
 
   const addItem = (item: Omit<CartItem, "quantity">, quantity = 1) => {

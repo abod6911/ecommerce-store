@@ -15,9 +15,6 @@ import {
   Clock,
   Award,
   Send,
-  FileText,
-  X,
-  CheckCircle2
 } from "lucide-react";
 import { INSTRUCTOR_INFO } from "@/data/mockData";
 import { useSiteContent } from "@/context/SiteContentContext";
@@ -25,7 +22,6 @@ import { getAssetPath } from "@/lib/utils";
 
 export default function Footer() {
   const { content } = useSiteContent();
-  const [activePolicyModal, setActivePolicyModal] = useState<"REFUND" | "TERMS" | null>(null);
   const contactPhone = content.hero.phone || INSTRUCTOR_INFO.phone;
   const contactPhoneRaw = contactPhone.replace(/\s+/g, "");
   const contactEmail = content.hero.email || INSTRUCTOR_INFO.email;
@@ -154,7 +150,7 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="font-alexandria font-bold text-white text-base flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-brand-amber-400" />
-              الحسابات الرسمية والسياسات
+              الحسابات الرسمية
             </h4>
             <div className="flex items-center gap-2 flex-wrap">
               {/* Instagram */}
@@ -198,25 +194,6 @@ export default function Footer() {
                 <span>محادثة واتساب مباشرة</span>
               </a>
             </div>
-
-            {/* Policy Buttons */}
-            <div className="pt-2 flex items-center gap-3 text-xs text-slate-400">
-              <button
-                type="button"
-                onClick={() => setActivePolicyModal("REFUND")}
-                className="hover:text-brand-amber-300 underline transition-colors"
-              >
-                سياسة الإلغاء والاسترجاع
-              </button>
-              <span>•</span>
-              <button
-                type="button"
-                onClick={() => setActivePolicyModal("TERMS")}
-                className="hover:text-brand-amber-300 underline transition-colors"
-              >
-                الشروط والسرية
-              </button>
-            </div>
           </div>
         </div>
 
@@ -236,83 +213,6 @@ export default function Footer() {
           </p>
         </div>
       </div>
-
-      {/* Policy Modal */}
-      {activePolicyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md font-ibm text-right" dir="rtl">
-          <div className="relative w-full max-w-lg rounded-3xl bg-brand-dark-900 border-2 border-brand-amber-400/40 p-6 sm:p-8 space-y-5 shadow-2xl backdrop-blur-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <h3 className="font-alexandria font-bold text-base sm:text-lg text-white flex items-center gap-2">
-                <FileText className="w-5 h-5 text-brand-amber-400" />
-                <span>
-                  {activePolicyModal === "REFUND"
-                    ? "سياسة الإلغاء والاسترجاع (Refund Policy)"
-                    : "الشروط والأحكام وسرية المعلومات"}
-                </span>
-              </h3>
-              <button
-                onClick={() => setActivePolicyModal(null)}
-                className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed max-h-80 overflow-y-auto pr-1">
-              {activePolicyModal === "REFUND" ? (
-                <>
-                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
-                    <h5 className="font-bold text-brand-amber-300 text-xs">1. الجلسات الاستشارية (حضورياً وعن بُعد):</h5>
-                    <p className="text-xs text-slate-300">
-                      يحق للعميل إلغاء أو إعادة جدولة موعد الجلسة مجاناً بالكامل حتى 24 ساعة قبل الموعد المحدد. في حال الإلغاء قبل أقل من 24 ساعة يتم خصم 30% من قيمة الحجز.
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
-                    <h5 className="font-bold text-brand-amber-300 text-xs">2. الكتب المطبوعة والمنتجات الملموسة:</h5>
-                    <p className="text-xs text-slate-300">
-                      يمكن استرجاع أو استبدال الكتب الورقية في حال وجود أي عيب في الطباعة أو التغليف خلال 7 أيام من تاريخ الاستلام مع تحملنا لكافة تكاليف الشحن.
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
-                    <h5 className="font-bold text-brand-amber-300 text-xs">3. البرامج التدريبية والدورات المسجلة:</h5>
-                    <p className="text-xs text-slate-300">
-                      نظراً للطبيعة الفورية والخاصة للمحتوى الرقمي، فإن الدورات المسجلة غير قابلة للاسترجاع بعد تفعيل صلاحية المشاهدة الخاصة بالمشترك.
-                    </p>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
-                    <h5 className="font-bold text-brand-emerald-400 text-xs">1. سرية بيانات المشاريع (NDA):</h5>
-                    <p className="text-xs text-slate-300">
-                      يلتزم المستشار أحمد الشوا بالحفاظ على السرية التامة لكافة البيانات المالية والتسويقية وخطط العمل التي يشاركها العميل أثناء الجلسات الاستشارية.
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
-                    <h5 className="font-bold text-brand-emerald-400 text-xs">2. الاعتماد النظامي:</h5>
-                    <p className="text-xs text-slate-300">
-                      المنصة تعمل بموجب وثيقة عمل حر رسمية معتمدة من وزارة الموارد البشرية والتنمية الاجتماعية ومسجلة نظامياً بالمملكة العربية السعودية.
-                    </p>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => setActivePolicyModal(null)}
-                className="w-full py-3 rounded-xl bg-brand-emerald-600 hover:bg-brand-emerald-500 text-white font-bold text-xs transition-colors"
-              >
-                فهمت وموافق
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </footer>
   );
 }

@@ -25,8 +25,6 @@ export default function CartDrawer() {
     removeItem,
     updateQuantity,
     subtotal,
-    vatAmount,
-    shippingCost,
     total,
     selectedCity,
     setSelectedCity,
@@ -161,15 +159,13 @@ export default function CartDrawer() {
                   >
                     {SAUDI_CITIES.map((city) => (
                       <option key={city.name} value={city.name}>
-                        {city.name} {city.isLocal ? "(توصيل فوري مجاني)" : `(+${city.cost} ر.س)`}
+                        {city.name}
                       </option>
                     ))}
                   </select>
                 </div>
                 <p className="text-[11px] text-brand-emerald-300 leading-relaxed">
-                  {selectedCity === "جدة"
-                    ? "توصيل مجاني داخل مدينة جدة خلال نفس اليوم."
-                    : "شحن سريع عبر سمسا أو أرامكس مع رقم تتبع."}
+                  يُحدد سعر وموعد التوصيل عند تأكيد الطلب عبر الواتساب.
                 </p>
               </div>
             )}
@@ -184,17 +180,13 @@ export default function CartDrawer() {
                   <span className="text-white font-medium">{formatSAR(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
-                  <span>منها ضريبة القيمة المضافة (15% مشمولة):</span>
-                  <span className="text-white font-medium">{formatSAR(vatAmount)}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>تكلفة الشحن ({selectedCity}):</span>
-                  <span className={shippingCost === 0 ? "text-brand-emerald-400 font-bold" : "text-white"}>
-                    {shippingCost === 0 ? "مجاني" : formatSAR(shippingCost)}
+                  <span>التوصيل ({selectedCity}):</span>
+                  <span className="text-brand-emerald-300 font-medium">
+                    يُحدد عند التأكيد
                   </span>
                 </div>
                 <div className="pt-2 border-t border-white/10 flex justify-between text-sm font-bold text-white">
-                  <span>الإجمالي الكلي:</span>
+                  <span>مجموع المنتجات:</span>
                   <span className="text-brand-amber-300 font-black text-base">{formatSAR(total)}</span>
                 </div>
               </div>

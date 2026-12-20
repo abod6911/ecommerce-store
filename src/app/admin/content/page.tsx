@@ -811,7 +811,7 @@ export default function AdminContentManagerPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className={LABEL_CLASS}>السعر (ر.س شامل الضريبة)</label>
+                    <label className={LABEL_CLASS}>السعر (ر.س)</label>
                     <input
                       type="number"
                       min={0}

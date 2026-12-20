@@ -584,11 +584,6 @@ export default function BookingWidget() {
                       <span className="font-alexandria font-black text-lg text-brand-amber-300">{formatSAR(totalPrice)}</span>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-brand-emerald-400 font-semibold">
-                      <span>الضريبة:</span>
-                      <span>شاملة ضريبة القيمة المضافة 15%</span>
-                    </div>
-
                     {bookingError && (
                       <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
                         {bookingError}

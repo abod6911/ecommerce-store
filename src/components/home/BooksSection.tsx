@@ -120,7 +120,7 @@ export default function BooksSection() {
                     )}
                   </div>
                   <span className="text-[11px] text-stone-400 block mt-0.5">
-                    شامل ضريبة القيمة المضافة ({book.pagesCount} صفحة)
+                    عدد الصفحات: {book.pagesCount} صفحة
                   </span>
                 </div>
 

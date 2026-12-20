@@ -39,17 +39,13 @@ export function formatArabicDate(dateString: string | Date): string {
   return new Intl.DateTimeFormat("ar-EG", options).format(date);
 }
 
-export function calculateCartSummary(subtotal: number, shipping: number = 0, discount: number = 0) {
-  const discountedSubtotal = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
-  // Prices shown across the store are VAT-inclusive (15% Saudi Arabia VAT)
-  const vatAmount = Math.round(((discountedSubtotal * 15) / 115) * 100) / 100;
-  const total = Math.max(0, Math.round((discountedSubtotal + shipping) * 100) / 100);
-
+export function calculateCartSummary(subtotal: number, _shipping: number = 0, _discount: number = 0) {
+  const cleanSubtotal = Math.max(0, Math.round(subtotal * 100) / 100);
   return {
-    subtotal: discountedSubtotal,
-    vatAmount,
-    shipping,
-    discount,
-    total,
+    subtotal: cleanSubtotal,
+    vatAmount: 0,
+    shipping: 0,
+    discount: 0,
+    total: cleanSubtotal,
   };
 }

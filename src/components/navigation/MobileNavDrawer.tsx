@@ -6,25 +6,17 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
-  Sparkles,
   PhoneCall,
   ShieldCheck,
-  Award,
   ChevronLeft,
-  LayoutDashboard,
-  ExternalLink,
-  MessageCircle,
-  User,
-  LogOut
 } from "lucide-react";
-import { MOBILE_NAV_ITEMS, MobileNavItem } from "./NavItems";
+import { MOBILE_NAV_ITEMS } from "./NavItems";
 import {
   backdropVariants,
   drawerVariants,
   menuItemVariants,
   footerVariants,
 } from "./MotionVariants";
-import { useSupabaseAuth } from "@/context/SupabaseAuthContext";
 import { getAssetPath } from "@/lib/utils";
 import { INSTRUCTOR_INFO } from "@/data/mockData";
 import { useSiteContent } from "@/context/SiteContentContext";
@@ -36,7 +28,6 @@ interface MobileNavDrawerProps {
 
 export default function MobileNavDrawer({ isOpen, onClose }: MobileNavDrawerProps) {
   const pathname = usePathname();
-  const { profile, isAdmin, isSuperAdmin, openAuthModal, signOut } = useSupabaseAuth();
   const { content } = useSiteContent();
   const whatsappNumber = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
   const phoneDisplay = content.hero.phone || INSTRUCTOR_INFO.phone;
@@ -133,69 +124,6 @@ export default function MobileNavDrawer({ isOpen, onClose }: MobileNavDrawerProp
                   <X className="w-4 h-4" />
                 </button>
               </div>
-
-              {/* User Account / Role Quick Card */}
-              {profile ? (
-                <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-                  <Link
-                    href="/account"
-                    onClick={onClose}
-                    className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
-                  >
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-r from-brand-amber-400 to-brand-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shadow-gold-glow">
-                      {profile.fullName.slice(0, 1)}
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs font-bold text-white truncate max-w-[130px]">
-                        {profile.fullName}
-                      </p>
-                      <p className="text-[10px] text-brand-emerald-400">
-                        {isSuperAdmin ? "Super Admin" : isAdmin ? "مسؤول النظام" : "مشترك معتمد"}
-                      </p>
-                    </div>
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      signOut();
-                      onClose();
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30 transition-colors"
-                  >
-                    خروج
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    openAuthModal("login");
-                  }}
-                  className="w-full py-2.5 px-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-alexandria font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm"
-                >
-                  <User className="w-3.5 h-3.5 text-brand-amber-400" />
-                  <span>تسجيل الدخول / إنشاء حساب</span>
-                </button>
-              )}
-
-              {/* Admin Link if Logged in */}
-              {isAdmin && (
-                <Link
-                  href="/admin"
-                  onClick={onClose}
-                  className="flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-brand-amber-500/20 to-brand-amber-600/20 border border-brand-amber-400 text-brand-amber-300 shadow-gold-glow"
-                >
-                  <div className="flex items-center gap-2">
-                    <LayoutDashboard className="w-4 h-4 text-brand-amber-400" />
-                    <span className="font-alexandria font-bold text-xs">
-                      لوحة الإدارة والعمليات المركزية
-                    </span>
-                  </div>
-                  <ChevronLeft className="w-4 h-4" />
-                </Link>
-              )}
 
               {/* Staggered Navigation Items */}
               <nav className="space-y-1">

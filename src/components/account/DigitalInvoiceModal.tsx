@@ -303,25 +303,19 @@ export default function DigitalInvoiceModal({
               {/* Totals Breakdown */}
               <div className="sm:col-span-6 p-4 rounded-xl bg-brand-dark-950 border border-white/[0.08] print:bg-gray-50 print:border-gray-300 space-y-2.5 text-xs">
                 <div className="flex justify-between text-stone-400 print:text-gray-600">
-                  <span>المجموع الفرعي:</span>
+                  <span>مجموع المنتجات:</span>
                   <span className="font-mono text-[#F5F2EB] print:text-black font-semibold tabular-nums">
                     {formatSAR(invoice.subtotal)}
                   </span>
                 </div>
                 <div className="flex justify-between text-stone-400 print:text-gray-600">
-                  <span>ضريبة القيمة المضافة (15%):</span>
-                  <span className="font-mono text-[#F5F2EB] print:text-black font-semibold tabular-nums">
-                    {formatSAR(invoice.vatAmount)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-stone-400 print:text-gray-600">
-                  <span>تكلفة الشحن والتوصيل:</span>
-                  <span className="font-mono text-brand-emerald-300 print:text-black font-semibold tabular-nums">
-                    {invoice.shippingCost === 0 ? "مجاني (0 ر.س)" : formatSAR(invoice.shippingCost)}
+                  <span>التوصيل:</span>
+                  <span className="text-brand-emerald-300 print:text-black font-semibold">
+                    يُحدد عند التأكيد
                   </span>
                 </div>
                 <div className="pt-2.5 border-t border-white/[0.08] print:border-gray-300 flex justify-between items-center text-sm font-bold text-brand-amber-300 print:text-black">
-                  <span>الإجمالي النهائي:</span>
+                  <span>الإجمالي (قبل التوصيل):</span>
                   <span className="font-mono font-bold text-lg text-brand-amber-400 print:text-black tabular-nums">
                     {formatSAR(invoice.total)}
                   </span>
