@@ -356,7 +356,7 @@ export default function AdminDelegationModal({
                   ) : (
                     <>
                       <Lock className="w-4 h-4" />
-                      <span>تأكيد تفويض الصلاحية المشفرة ⚡</span>
+                      <span>تأكيد تحديث الصلاحية</span>
                     </>
                   )}
                 </button>

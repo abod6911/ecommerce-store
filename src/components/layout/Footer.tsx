@@ -20,10 +20,19 @@ import {
   CheckCircle2
 } from "lucide-react";
 import { INSTRUCTOR_INFO } from "@/data/mockData";
+import { useSiteContent } from "@/context/SiteContentContext";
 import { getAssetPath } from "@/lib/utils";
 
 export default function Footer() {
+  const { content } = useSiteContent();
   const [activePolicyModal, setActivePolicyModal] = useState<"REFUND" | "TERMS" | null>(null);
+  const contactPhone = content.hero.phone || INSTRUCTOR_INFO.phone;
+  const contactPhoneRaw = contactPhone.replace(/\s+/g, "");
+  const contactEmail = content.hero.email || INSTRUCTOR_INFO.email;
+  const contactLocation = content.hero.location || INSTRUCTOR_INFO.location;
+  const contactWhatsapp = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
+  const accreditation = content.hero.accreditation || INSTRUCTOR_INFO.accreditation;
+  const slogan = content.hero.slogan || INSTRUCTOR_INFO.slogan;
 
   return (
     <footer id="contact" className="bg-brand-dark-950 border-t border-white/[0.07] relative pt-16 pb-28 lg:pb-12 font-ibm" dir="rtl">
@@ -46,7 +55,7 @@ export default function Footer() {
             </div>
 
             <p className="text-xs text-stone-300 font-medium">
-              &quot;{INSTRUCTOR_INFO.slogan}&quot;
+              &quot;{slogan}&quot;
             </p>
 
             <p className="text-xs sm:text-sm text-stone-400 leading-relaxed">
@@ -60,7 +69,7 @@ export default function Footer() {
               </div>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-medium bg-brand-dark-900 text-brand-amber-300 border border-white/[0.08]">
                 <Award className="w-3.5 h-3.5 text-brand-amber-400 shrink-0" />
-                <span>{INSTRUCTOR_INFO.accreditation}</span>
+                <span>{accreditation}</span>
               </div>
             </div>
           </div>
@@ -120,18 +129,18 @@ export default function Footer() {
             <ul className="space-y-3 text-xs sm:text-sm text-slate-300">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-brand-emerald-400 shrink-0 mt-1" />
-                <span>{INSTRUCTOR_INFO.location}</span>
+                <span>{contactLocation}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-brand-amber-400 shrink-0" />
-                <a href={`tel:${INSTRUCTOR_INFO.phoneRaw}`} dir="ltr" className="hover:text-white transition-colors font-medium">
-                  {INSTRUCTOR_INFO.phone}
+                <a href={`tel:${contactPhoneRaw}`} dir="ltr" className="hover:text-white transition-colors font-medium">
+                  {contactPhone}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-brand-emerald-400 shrink-0" />
-                <a href={`mailto:${INSTRUCTOR_INFO.email}`} className="hover:text-white transition-colors font-medium">
-                  {INSTRUCTOR_INFO.email}
+                <a href={`mailto:${contactEmail}`} className="hover:text-white transition-colors font-medium">
+                  {contactEmail}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
@@ -180,7 +189,7 @@ export default function Footer() {
 
               {/* WhatsApp Direct */}
               <a
-                href={INSTRUCTOR_INFO.socials.whatsapp}
+                href={`https://wa.me/${contactWhatsapp}`}
                 target="_blank"
                 rel="noreferrer"
                 className="w-full px-3 py-2 rounded-xl bg-brand-emerald-600/30 text-brand-emerald-400 border border-brand-emerald-500/40 flex items-center justify-center gap-2 hover:bg-brand-emerald-600/50 transition-colors text-xs font-bold"
@@ -267,9 +276,9 @@ export default function Footer() {
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-1">
-                    <h5 className="font-bold text-brand-amber-300 text-xs">3. البرامج التدريبية والدورات المرئية المشفرة (DRM):</h5>
+                    <h5 className="font-bold text-brand-amber-300 text-xs">3. البرامج التدريبية والدورات المسجلة:</h5>
                     <p className="text-xs text-slate-300">
-                      نظراً للطبيعة الفورية والخاصة للمحتوى الرقمي المشفر والمحمي بحقوق الملكية، فإن الدورات غير قابلة للاسترجاع بعد تفعيل كود المشاهدة الخاص بالمشترك.
+                      نظراً للطبيعة الفورية والخاصة للمحتوى الرقمي، فإن الدورات المسجلة غير قابلة للاسترجاع بعد تفعيل صلاحية المشاهدة الخاصة بالمشترك.
                     </p>
                   </div>
                 </>

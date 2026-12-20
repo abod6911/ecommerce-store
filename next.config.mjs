@@ -38,6 +38,9 @@ const nextConfig = {
   swcMinify: true,
   poweredByHeader: false,
   compress: true,
+  env: {
+    NEXT_PUBLIC_BASE_PATH: isGithubPages ? '/ecommerce-store' : '',
+  },
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion'],
   },

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { calculateCartSummary } from "@/lib/utils";
+import { SAUDI_CITIES } from "@/data/mockData";
 
 export interface CartItem {
   id: string;
@@ -46,24 +47,40 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setIsMounted(true);
-    const saved = localStorage.getItem("alshawa_cart_v1");
-    if (saved) {
-      try {
+    try {
+      const saved = localStorage.getItem("alshawa_cart_v1");
+      if (saved) {
         setItems(JSON.parse(saved));
-      } catch (e) {
-        console.error("Failed to load cart", e);
       }
+      const savedCity = localStorage.getItem("alshawa_city_v1");
+      if (savedCity && SAUDI_CITIES.some((c) => c.name === savedCity)) {
+        setSelectedCity(savedCity);
+      }
+    } catch (e) {
+      console.error("Failed to load cart", e);
     }
   }, []);
 
   useEffect(() => {
     if (isMounted) {
-      localStorage.setItem("alshawa_cart_v1", JSON.stringify(items));
+      try {
+        localStorage.setItem("alshawa_cart_v1", JSON.stringify(items));
+        localStorage.setItem("alshawa_city_v1", selectedCity);
+      } catch (e) {
+        console.warn("Failed to persist cart", e);
+      }
     }
-  }, [items, isMounted]);
+  }, [items, selectedCity, isMounted]);
 
   const hasPhysicalBooks = items.some((i) => i.type === "PHYSICAL_BOOK");
-  const shippingCost = hasPhysicalBooks ? (selectedCity === "جدة" ? 0 : 25) : 0;
+  const matchedCity = SAUDI_CITIES.find((c) => c.name === selectedCity);
+  const shippingCost = hasPhysicalBooks
+    ? matchedCity
+      ? matchedCity.cost
+      : selectedCity === "جدة"
+      ? 0
+      : 25
+    : 0;
 
   const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const { vatAmount, total } = calculateCartSummary(subtotal, shippingCost);

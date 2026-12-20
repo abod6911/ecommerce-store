@@ -14,7 +14,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { formatSAR } from "@/lib/utils";
+import { formatSAR, getAssetPath } from "@/lib/utils";
 import { SAUDI_CITIES } from "@/data/mockData";
 
 export default function CartDrawer() {
@@ -94,7 +94,7 @@ export default function CartDrawer() {
                   {item.coverImage && (
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-brand-dark-800 shrink-0 border border-white/10">
                       <img
-                        src={item.coverImage}
+                        src={getAssetPath(item.coverImage)}
                         alt={item.title}
                         className="w-full h-full object-cover"
                       />
@@ -103,10 +103,10 @@ export default function CartDrawer() {
                   <div className="flex-1 min-w-0 space-y-1">
                     <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-brand-amber-400/20 text-brand-amber-300">
                       {item.type === "PHYSICAL_BOOK"
-                        ? "كتاب ورقي فاخر"
+                        ? "كتاب مطبوع"
                         : item.type === "COURSE"
-                        ? "ماستر كلاس مشفر DRM"
-                        : "استشارة VIP"}
+                        ? "دورة تدريبية"
+                        : "استشارة"}
                     </span>
                     <h4 className="text-xs font-bold text-white truncate">{item.title}</h4>
                     <div className="text-xs font-black text-brand-amber-300">
@@ -168,8 +168,8 @@ export default function CartDrawer() {
                 </div>
                 <p className="text-[11px] text-brand-emerald-300 leading-relaxed">
                   {selectedCity === "جدة"
-                    ? "✨ توصيل فوري خلال 3-6 ساعات داخل مدينة جدة مجاناً!"
-                    : "🚚 شحن سريع عبر سمسا أو أرامكس مع تتبع مباشر."}
+                    ? "توصيل مجاني داخل مدينة جدة خلال نفس اليوم."
+                    : "شحن سريع عبر سمسا أو أرامكس مع رقم تتبع."}
                 </p>
               </div>
             )}
@@ -184,7 +184,7 @@ export default function CartDrawer() {
                   <span className="text-white font-medium">{formatSAR(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
-                  <span>ضريبة القيمة المضافة (15%):</span>
+                  <span>منها ضريبة القيمة المضافة (15% مشمولة):</span>
                   <span className="text-white font-medium">{formatSAR(vatAmount)}</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
@@ -202,15 +202,15 @@ export default function CartDrawer() {
               <Link
                 href="/checkout"
                 onClick={() => setIsCartOpen(false)}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-amber-400 via-brand-amber-500 to-brand-amber-600 text-slate-950 font-alexandria font-bold text-sm flex items-center justify-center gap-2 shadow-gold-glow hover:brightness-110 active:scale-[0.98] transition-all"
+                className="w-full py-3.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-alexandria font-bold text-sm flex items-center justify-center gap-2 transition-colors"
               >
-                <span>متابعة إتمام الطلب والدفع</span>
+                <span>متابعة إتمام الطلب عبر الواتساب</span>
                 <ArrowLeft className="w-4 h-4" />
               </Link>
 
               <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400">
                 <ShieldCheck className="w-3.5 h-3.5 text-brand-emerald-400" />
-                <span>دفع آمن 100% | مدى | Apple Pay | الدفع عند الاستلام بجدة</span>
+                <span>تأكيد الطلب مباشرة عبر الواتساب | توصيل جدة وشحن لكافة المدن</span>
               </div>
             </div>
           )}

@@ -59,12 +59,12 @@ export default function DrmWatermarkPlayer({
           {/* Header */}
           <div className="flex items-center justify-between p-4 bg-brand-dark-900 border-b border-white/10 shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-2.5 h-2.5 rounded-full bg-brand-emerald-400 animate-pulse" />
+              <div className="w-2 h-2 rounded-full bg-brand-emerald-400" />
               <h3 className="font-alexandria font-bold text-sm sm:text-base text-white truncate max-w-[280px] sm:max-w-md">
                 {courseTitle}
               </h3>
-              <span className="px-2 py-0.5 rounded-full bg-brand-amber-400/20 text-brand-amber-300 text-[10px] font-bold border border-brand-amber-400/30">
-                مشفر DRM
+              <span className="px-2 py-0.5 rounded-full bg-brand-amber-500/15 text-brand-amber-300 text-[10px] font-semibold border border-brand-amber-500/30">
+                محتوى محمي
               </span>
             </div>
 
@@ -114,7 +114,7 @@ export default function DrmWatermarkPlayer({
               <ShieldCheck className="w-4 h-4" />
               <span>نظام الحماية الرقمية المباشر نشط • يمنع تصوير الشاشة أو إعادة النشر</span>
             </div>
-            <span className="font-mono text-slate-400 hidden sm:inline">256-bit Encrypted Stream</span>
+            <span className="text-stone-400 hidden sm:inline">حقوق النشر محفوظة</span>
           </div>
         </motion.div>
       </div>

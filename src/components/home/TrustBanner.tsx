@@ -43,7 +43,7 @@ export default function TrustBanner() {
             <div className="w-11 h-11 rounded-xl bg-brand-amber-400/20 text-brand-amber-300 flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" />
             </div>
-            <h4 className="font-bold text-white text-sm pb-0.5">حماية رقمية مشددة DRM</h4>
+            <h4 className="font-bold text-white text-sm pb-0.5">محتوى محمي وموثّق</h4>
             <p className="text-xs text-slate-300 leading-[1.8]">
               بث مشفر وعلامات مائية ديناميكية تضمن لك محتوى حصري غير مسرّب ومحدث باستمرار.
             </p>

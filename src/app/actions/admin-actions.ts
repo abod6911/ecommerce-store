@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { UserRole } from "@/lib/supabase/types";
 import { logStoreActivity } from "@/app/actions/store-actions";
 import { constantTimeEqual, sanitizeText } from "@/lib/security";
@@ -143,6 +143,7 @@ export async function delegateUserRole(params: DelegateRoleParams) {
  * 2. Fetch Security Audit Logs
  */
 export async function fetchAuditLogs(): Promise<{ success: boolean; logs: SecurityAuditRecord[] }> {
+  if (!isSupabaseConfigured) return { success: true, logs: [] };
   try {
     const { data, error } = await (supabase.from("security_audit_logs") as any)
       .select("*")
@@ -188,6 +189,7 @@ export async function fetchAuditLogs(): Promise<{ success: boolean; logs: Securi
  * 3. Fetch Users for Admin Delegation
  */
 export async function fetchUsersForDelegation(searchQuery = ""): Promise<{ success: boolean; users: any[] }> {
+  if (!isSupabaseConfigured) return { success: true, users: [] };
   try {
     let query = (supabase.from("profiles") as any).select("*").limit(20);
     
@@ -259,6 +261,7 @@ export async function updateUserProfile(
   userId: string,
   updates: { fullName?: string; phone?: string; city?: string; email?: string }
 ) {
+  if (!isSupabaseConfigured) return { success: true, profile: updates };
   try {
     const { data, error } = await (supabase.from("profiles") as any)
       .update({

@@ -16,17 +16,30 @@ import {
   Filter,
   X,
   Share2,
-  Download
+  Download,
+  Trash2,
+  Save,
 } from "lucide-react";
 import { formatSAR } from "@/lib/utils";
 import { useAdmin } from "@/context/AdminContext";
 import { AdminConsultation } from "@/data/adminMockData";
 
 export default function ConsultationsManager() {
-  const { consultations, updateConsultationStatus, exportToCsv } = useAdmin();
+  const { consultations, updateConsultationStatus, deleteConsultation, exportToCsv } = useAdmin();
   const [selectedConsultation, setSelectedConsultation] = useState<AdminConsultation | null>(null);
+  const [editZoomUrl, setEditZoomUrl] = useState("");
+  const [editStatus, setEditStatus] = useState<AdminConsultation["status"]>("UPCOMING");
+  const [editPaymentStatus, setEditPaymentStatus] = useState<AdminConsultation["paymentStatus"]>("PENDING");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("ALL");
+
+  const openDetails = (c: AdminConsultation) => {
+    setSelectedConsultation(c);
+    setEditZoomUrl(c.zoomMeetingUrl || "");
+    setEditStatus(c.status);
+    setEditPaymentStatus(c.paymentStatus);
+  };
 
   const filteredConsultations = consultations.filter((c) => {
     const matchesSearch =
@@ -71,7 +84,7 @@ export default function ConsultationsManager() {
           <button
             type="button"
             onClick={() => exportToCsv("consultations")}
-            className="px-4 py-3 rounded-2xl bg-gradient-to-r from-brand-amber-400 to-brand-amber-500 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-gold-glow hover:brightness-110 active:scale-95 transition-all whitespace-nowrap"
+            className="px-4 py-2.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-bold text-xs flex items-center gap-2 transition-colors whitespace-nowrap"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>تصدير المواعيد</span>
@@ -81,7 +94,12 @@ export default function ConsultationsManager() {
 
       {/* Consultations Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {filteredConsultations.map((c) => (
+        {filteredConsultations.length === 0 ? (
+          <div className="md:col-span-2 p-10 rounded-3xl bg-brand-dark-850/90 border border-white/10 text-center text-slate-400 text-xs">
+            لا توجد مواعيد استشارات مطابقة حالياً.
+          </div>
+        ) : (
+        filteredConsultations.map((c) => (
           <div
             key={c.id}
             className="p-6 rounded-3xl bg-brand-dark-850/90 border border-brand-emerald-500/20 shadow-2xl backdrop-blur-xl space-y-5 flex flex-col justify-between hover:border-brand-amber-400/40 transition-all"
@@ -125,52 +143,77 @@ export default function ConsultationsManager() {
               </div>
 
               {/* Intake Snapshot */}
-              {c.intakeAnswers && (
-                <div className="p-3.5 rounded-2xl bg-brand-dark-950 border border-white/5 space-y-1.5 text-xs text-slate-300">
+              {c.intakeAnswers?.businessField && (
+                <div className="p-3.5 rounded-xl bg-brand-dark-950 border border-white/[0.06] space-y-1.5 text-xs text-stone-300">
                   <span className="text-[11px] font-bold text-brand-emerald-400 block">
-                    🏢 مجال النشاط: {c.intakeAnswers.businessField}
+                    مجال النشاط: {c.intakeAnswers.businessField}
                   </span>
-                  <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
-                    <strong>التحدي:</strong> {c.intakeAnswers.marketingChallenge}
-                  </p>
+                  {c.intakeAnswers.marketingChallenge && (
+                    <p className="text-[11px] text-stone-400 line-clamp-2 leading-relaxed">
+                      <strong>التحدي:</strong> {c.intakeAnswers.marketingChallenge}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-4 border-t border-white/10 flex items-center gap-2.5 flex-wrap">
+            <div className="pt-4 border-t border-white/10 flex items-center gap-2 flex-wrap">
               <button
                 type="button"
-                onClick={() => setSelectedConsultation(c)}
-                className="flex-1 py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/15 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                onClick={() => openDetails(c)}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-stone-200 border border-white/12 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 text-brand-amber-400" />
-                <span>عرض ملف الاستمارة</span>
+                <span>إدارة الموعد والاستمارة</span>
               </button>
 
-              {c.delivery === "ONLINE_ZOOM" && (
+              {c.delivery === "ONLINE_ZOOM" && c.zoomMeetingUrl && (
                 <a
                   href={c.zoomMeetingUrl}
                   target="_blank"
-                  rel="noreferrer"
-                  className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-sm hover:brightness-110 transition-all whitespace-nowrap"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3.5 rounded-xl bg-brand-emerald-600 hover:bg-brand-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 >
                   <Video className="w-3.5 h-3.5" />
-                  <span>بدء Zoom</span>
+                  <span>Zoom</span>
                 </a>
               )}
 
               <button
                 type="button"
                 onClick={() => handleSendWhatsAppReminder(c)}
-                className="p-2.5 rounded-xl bg-brand-emerald-600/20 text-brand-emerald-400 border border-brand-emerald-500/30 hover:bg-brand-emerald-600/30 transition-colors"
+                className="p-2.5 rounded-xl bg-brand-emerald-500/15 text-brand-emerald-300 border border-brand-emerald-500/30 hover:bg-brand-emerald-500/25 transition-colors"
                 title="إرسال تذكير واتساب"
               >
                 <MessageCircle className="w-4 h-4" />
               </button>
+
+              {confirmDeleteId === c.id ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteConsultation(c.id);
+                    setConfirmDeleteId(null);
+                  }}
+                  className="px-2.5 py-2 rounded-xl bg-red-600 text-white text-[11px] font-bold"
+                >
+                  تأكيد الحذف
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteId(c.id)}
+                  className="p-2.5 rounded-xl bg-red-500/10 text-red-300 hover:bg-red-500/20 transition-colors"
+                  title="حذف الموعد"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
-        ))}
+        ))
+        )}
       </div>
 
       {/* Intake Details Modal */}
@@ -203,15 +246,27 @@ export default function ConsultationsManager() {
 
               <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
                 <span className="text-slate-400 block text-[11px]">2. رابط حساب المشروع:</span>
-                <a
-                  href={selectedConsultation.intakeAnswers?.socialLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-mono text-brand-emerald-400 flex items-center gap-1 hover:underline"
-                >
-                  <span>{selectedConsultation.intakeAnswers?.socialLink}</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                {(() => {
+                  const rawLink = (selectedConsultation.intakeAnswers?.socialLink || "").trim();
+                  const isSafeUrl = /^https?:\/\//i.test(rawLink);
+                  if (!rawLink) {
+                    return <span className="text-slate-500">لم يُرفق رابط</span>;
+                  }
+                  if (!isSafeUrl) {
+                    return <span className="font-mono text-brand-emerald-300" dir="ltr">{rawLink}</span>;
+                  }
+                  return (
+                    <a
+                      href={rawLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-brand-emerald-400 flex items-center gap-1 hover:underline"
+                    >
+                      <span>{rawLink}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  );
+                })()}
               </div>
 
               <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
@@ -225,6 +280,45 @@ export default function ConsultationsManager() {
                   {selectedConsultation.intakeAnswers?.marketingChallenge}
                 </p>
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/[0.08]">
+                <div className="space-y-1">
+                  <label className="text-stone-300 font-semibold block">حالة الموعد</label>
+                  <select
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value as AdminConsultation["status"])}
+                    className="w-full px-3 py-2.5 rounded-xl bg-brand-dark-950 border border-white/12 text-white"
+                  >
+                    <option value="UPCOMING">موعد قادم</option>
+                    <option value="COMPLETED">مكتملة</option>
+                    <option value="RESCHEDULED">معاد جدولتها</option>
+                    <option value="CANCELLED">ملغاة</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-stone-300 font-semibold block">حالة الدفع</label>
+                  <select
+                    value={editPaymentStatus}
+                    onChange={(e) => setEditPaymentStatus(e.target.value as AdminConsultation["paymentStatus"])}
+                    className="w-full px-3 py-2.5 rounded-xl bg-brand-dark-950 border border-white/12 text-white"
+                  >
+                    <option value="PENDING">بانتظار التأكيد</option>
+                    <option value="PAID">مدفوعة</option>
+                  </select>
+                </div>
+                {selectedConsultation.delivery === "ONLINE_ZOOM" && (
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-stone-300 font-semibold block">رابط جلسة Zoom</label>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={editZoomUrl}
+                      onChange={(e) => setEditZoomUrl(e.target.value)}
+                      placeholder="https://zoom.us/j/..."
+                      className="w-full px-3 py-2.5 rounded-xl bg-brand-dark-950 border border-white/12 text-white text-right font-mono"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Actions */}
@@ -232,13 +326,18 @@ export default function ConsultationsManager() {
               <button
                 type="button"
                 onClick={() => {
-                  updateConsultationStatus(selectedConsultation.id, "COMPLETED");
+                  updateConsultationStatus(
+                    selectedConsultation.id,
+                    editStatus,
+                    editZoomUrl.trim(),
+                    editPaymentStatus
+                  );
                   setSelectedConsultation(null);
                 }}
-                className="flex-1 py-3.5 rounded-xl bg-brand-emerald-600 hover:bg-brand-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-emerald-glow transition-all"
+                className="flex-1 py-3 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-bold text-xs flex items-center justify-center gap-2 transition-colors"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>تعيين الجلسة كـ "مكتملة"</span>
+                <Save className="w-4 h-4" />
+                <span>حفظ تحديثات الموعد</span>
               </button>
             </div>
           </div>

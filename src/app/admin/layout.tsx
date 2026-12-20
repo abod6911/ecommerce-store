@@ -10,7 +10,8 @@ import {
   Sparkles,
   ArrowLeft,
   Eye,
-  EyeOff
+  EyeOff,
+  Menu,
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -43,10 +44,10 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          className="relative w-full max-w-md rounded-3xl bg-brand-dark-900 border-2 border-brand-amber-400/50 p-6 sm:p-8 shadow-2xl backdrop-blur-2xl space-y-6"
+          className="relative w-full max-w-md rounded-2xl bg-brand-dark-900 border border-white/15 p-6 sm:p-8 shadow-2xl space-y-6"
         >
           <div className="text-center space-y-3">
-            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-black border-2 border-brand-amber-400/50 p-0.5 shadow-gold-glow mx-auto flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-black border border-brand-amber-500/40 p-0.5 mx-auto flex items-center justify-center">
               <img
                 src={getAssetPath("/images/logo.jpg")}
                 alt="أحمد الشوا"
@@ -54,11 +55,11 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
               />
             </div>
             <div>
-              <h2 className="font-alexandria font-bold text-lg text-white">
-                بوابة الإدارة والعمليات المركزية
+              <h2 className="font-alexandria font-bold text-lg text-[#F5F2EB]">
+                لوحة الإدارة
               </h2>
               <p className="text-xs text-brand-emerald-400 mt-0.5">
-                منصة المستشار أحمد الشوا (لوحة التحكم المحمية)
+                منصة المستشار أحمد الشوا
               </p>
             </div>
           </div>
@@ -96,10 +97,10 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-brand-amber-400 via-brand-amber-500 to-brand-amber-600 text-slate-950 font-alexandria font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-gold-glow hover:brightness-110 active:scale-95 transition-all"
+              className="w-full py-3.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-alexandria font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
             >
               <Lock className="w-4 h-4 shrink-0 text-slate-950" />
-              <span>فتح لوحة التحكم ⚡</span>
+              <span>دخول لوحة الإدارة</span>
               <ArrowLeft className="w-4 h-4 shrink-0" />
             </button>
           </form>
@@ -128,13 +129,26 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileSidebarOpen(false)}
           />
           <div className="relative z-10">
-            <AdminSidebar />
+            <AdminSidebar onNavigate={() => setMobileSidebarOpen(false)} />
           </div>
         </div>
       )}
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+        {/* Mobile Admin Navigation Bar */}
+        <div className="lg:hidden flex items-center justify-between px-4 py-3 bg-brand-dark-900 border-b border-white/10">
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(true)}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-white"
+            aria-label="فتح قائمة الإدارة"
+          >
+            <Menu className="w-4 h-4 text-brand-amber-400" />
+            <span>قائمة لوحة الإدارة</span>
+          </button>
+          <span className="text-xs font-bold text-brand-amber-300">بوابة الإدارة</span>
+        </div>
         {children}
       </div>
     </div>

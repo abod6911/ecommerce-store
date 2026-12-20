@@ -27,6 +27,7 @@ import {
 import { useSupabaseAuth } from "@/context/SupabaseAuthContext";
 import { getAssetPath } from "@/lib/utils";
 import { INSTRUCTOR_INFO } from "@/data/mockData";
+import { useSiteContent } from "@/context/SiteContentContext";
 
 interface MobileNavDrawerProps {
   isOpen: boolean;
@@ -36,6 +37,9 @@ interface MobileNavDrawerProps {
 export default function MobileNavDrawer({ isOpen, onClose }: MobileNavDrawerProps) {
   const pathname = usePathname();
   const { profile, isAdmin, isSuperAdmin, openAuthModal, signOut } = useSupabaseAuth();
+  const { content } = useSiteContent();
+  const whatsappNumber = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
+  const phoneDisplay = content.hero.phone || INSTRUCTOR_INFO.phone;
 
   // Lock body scroll when drawer is open
   useEffect(() => {
@@ -55,7 +59,7 @@ export default function MobileNavDrawer({ isOpen, onClose }: MobileNavDrawerProp
   const handleWhatsApp = () => {
     onClose();
     const msg = "مرحباً المستشار أحمد الشوا، أود الاستفسار عن برامجك الاستشارية والتدريبية.";
-    window.open(`https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank");
+    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -113,7 +117,6 @@ export default function MobileNavDrawer({ isOpen, onClose }: MobileNavDrawerProp
                       <h2 className="font-alexandria font-bold text-sm text-white">
                         أحمد الشوا
                       </h2>
-                      <span className="w-2 h-2 rounded-full bg-brand-emerald-400 animate-pulse" />
                     </div>
                     <p className="text-[10px] text-brand-emerald-300 font-medium">
                       مستشار ومدرب تسويق معتمد
@@ -275,24 +278,19 @@ export default function MobileNavDrawer({ isOpen, onClose }: MobileNavDrawerProp
               <Link
                 href="/#booking"
                 onClick={onClose}
-                className="w-full py-3 px-3.5 rounded-xl bg-gradient-to-r from-brand-amber-400 via-brand-amber-500 to-brand-amber-600 text-slate-950 font-alexandria font-bold text-xs flex items-center justify-center gap-2 shadow-gold-glow hover:brightness-110 active:scale-95 transition-all text-center"
+                className="w-full py-3 px-3.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-alexandria font-bold text-xs flex items-center justify-center gap-2 transition-colors text-center"
               >
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span>احجز جلستك الاستشارية ⚡</span>
+                <span>احجز جلستك الاستشارية</span>
               </Link>
 
-              {/* Quick WhatsApp Launcher with Live Pulse Green Dot */}
+              {/* Quick WhatsApp Launcher */}
               <button
                 type="button"
                 onClick={handleWhatsApp}
-                className="w-full py-2.5 px-3 rounded-xl bg-brand-emerald-950/80 border border-brand-emerald-500/40 text-brand-emerald-300 font-bold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all"
+                className="w-full py-2.5 px-3 rounded-xl bg-brand-dark-850 border border-brand-emerald-500/35 text-brand-emerald-300 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
               >
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-emerald-500" />
-                </span>
                 <PhoneCall className="w-3.5 h-3.5 text-brand-emerald-400 shrink-0" />
-                <span>تواصل عبر الواتساب (0555583379)</span>
+                <span>تواصل عبر الواتساب (<span dir="ltr">{phoneDisplay}</span>)</span>
               </button>
 
               {/* TVTC Trust Badge */}

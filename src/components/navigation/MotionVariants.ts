@@ -27,11 +27,10 @@ export const drawerVariants: Variants = {
     x: "0%",
     transition: {
       type: "spring",
-      damping: 26,
-      stiffness: 220,
-      when: "beforeChildren",
-      staggerChildren: 0.07,
-      delayChildren: 0.12,
+      damping: 28,
+      stiffness: 260,
+      staggerChildren: 0.03,
+      delayChildren: 0.04,
     },
   },
   exit: {

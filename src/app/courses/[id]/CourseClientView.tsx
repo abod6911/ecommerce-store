@@ -19,18 +19,23 @@ import {
   Sparkles,
   BookOpen
 } from "lucide-react";
-import { COURSES_DATA, CourseItem, CourseLesson } from "@/data/mockData";
+import { COURSES_DATA, CourseItem, CourseLesson, INSTRUCTOR_INFO } from "@/data/mockData";
+import { useSiteContent } from "@/context/SiteContentContext";
 import ProtectedVideoPlayer from "@/components/video/ProtectedVideoPlayer";
 import { formatSAR } from "@/lib/utils";
 import { useCart } from "@/context/CartContext";
 
 export default function CourseClientView({ initialCourseId }: { initialCourseId?: string }) {
-  const courseId = initialCourseId || "digital-marketing-masterclass";
+  const { content } = useSiteContent();
+  const coursesPool = content.courses.length > 0 ? content.courses : COURSES_DATA;
+  const courseId = initialCourseId || coursesPool[0]?.id;
   const { addItem } = useCart();
 
   // Find course or fallback to first course
   const course: CourseItem =
-    COURSES_DATA.find((c) => c.id === courseId || c.slug === courseId) || COURSES_DATA[0];
+    coursesPool.find((c) => c.id === courseId || c.slug === courseId) ||
+    COURSES_DATA.find((c) => c.id === courseId || c.slug === courseId) ||
+    coursesPool[0];
 
   const [activeLesson, setActiveLesson] = useState<CourseLesson>(
     course.modules[0]?.lessons[0] || {
@@ -44,8 +49,10 @@ export default function CourseClientView({ initialCourseId }: { initialCourseId?
     }
   );
 
-  const [completedLessons, setCompletedLessons] = useState<string[]>(["les-101"]);
+  const [completedLessons, setCompletedLessons] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<"overview" | "resources" | "discussion">("overview");
+  const [questionText, setQuestionText] = useState("");
+  const [resourceNotice, setResourceNotice] = useState("");
   const [openModules, setOpenModules] = useState<{ [key: string]: boolean }>({
     [course.modules[0]?.id || "mod-1"]: true,
   });
@@ -83,7 +90,7 @@ export default function CourseClientView({ initialCourseId }: { initialCourseId?
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-emerald-500/10 border border-brand-emerald-500/30 text-brand-emerald-400 text-xs font-bold">
               <Shield className="w-3.5 h-3.5 text-brand-amber-400" />
-              بث مشفر DRM وعلامة مائية حية
+              بث محمي بعلامة مائية خاصة بالمشترك
             </span>
           </div>
         </div>
@@ -207,6 +214,11 @@ export default function CourseClientView({ initialCourseId }: { initialCourseId?
 
               {activeTab === "resources" && (
                 <div className="space-y-3 pt-2">
+                  {resourceNotice && (
+                    <div className="p-3 rounded-xl bg-brand-emerald-500/10 border border-brand-emerald-500/30 text-xs text-brand-emerald-300">
+                      {resourceNotice}
+                    </div>
+                  )}
                   <div className="p-3.5 rounded-2xl bg-brand-dark-950/80 border border-white/10 flex items-center justify-between gap-3 hover:border-brand-emerald-500/40 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-brand-emerald-400 flex items-center justify-center shrink-0">
@@ -214,22 +226,22 @@ export default function CourseClientView({ initialCourseId }: { initialCourseId?
                       </div>
                       <div>
                         <h4 className="font-bold text-xs text-white">
-                          نموذج إكسل لحساب تكلفة الاقتناء (CAC & ROAS Simulator)
+                          نموذج إكسل لحساب تكلفة الإعلان والعائد على الاستثمار
                         </h4>
-                        <span className="text-[10px] text-slate-400">Excel Spreadsheet • 1.4 MB</span>
+                        <span className="text-[10px] text-slate-400">متاح فور تفعيل الاشتراك عبر الواتساب</span>
                       </div>
                     </div>
 
-                    <a
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        alert("تم بدء تحميل نموذج الإكسل بنجاح.");
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResourceNotice("يتم تسليم الحقائب والنماذج المرفقة فور تأكيد اشتراكك مع فريق التدريب عبر الواتساب.");
                       }}
+                      aria-label="طلب نموذج الإكسل"
                       className="p-2.5 rounded-xl bg-white/5 hover:bg-brand-emerald-500/20 text-brand-emerald-300 border border-white/10 hover:border-brand-emerald-500/40 transition-all"
                     >
                       <Download className="w-4 h-4" />
-                    </a>
+                    </button>
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-brand-dark-950/80 border border-white/10 flex items-center justify-between gap-3 hover:border-brand-emerald-500/40 transition-colors">
@@ -241,20 +253,20 @@ export default function CourseClientView({ initialCourseId }: { initialCourseId?
                         <h4 className="font-bold text-xs text-white">
                           دليل نصوص الإقناع وسيكولوجية الإغلاق السريع (PDF)
                         </h4>
-                        <span className="text-[10px] text-slate-400">PDF Guide • 3.8 MB</span>
+                        <span className="text-[10px] text-slate-400">متاح فور تفعيل الاشتراك عبر الواتساب</span>
                       </div>
                     </div>
 
-                    <a
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        alert("تم بدء تحميل الدليل بصيغة PDF بنجاح.");
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResourceNotice("يتم تسليم دليل PDF فور تأكيد اشتراكك مع فريق التدريب عبر الواتساب.");
                       }}
+                      aria-label="طلب دليل PDF"
                       className="p-2.5 rounded-xl bg-white/5 hover:bg-brand-amber-500/20 text-brand-amber-300 border border-white/10 hover:border-brand-amber-500/40 transition-all"
                     >
                       <Download className="w-4 h-4" />
-                    </a>
+                    </button>
                   </div>
                 </div>
               )}
@@ -264,20 +276,30 @@ export default function CourseClientView({ initialCourseId }: { initialCourseId?
                   <div className="p-4 rounded-2xl bg-brand-dark-950/80 border border-white/10 space-y-3">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-white">اسأل المستشار وفريق التدريب</span>
-                      <span className="text-slate-400 text-[11px]">متاح لجميع المشتركين</span>
+                      <span className="text-slate-400 text-[11px]">إرسال مباشر عبر الواتساب</span>
                     </div>
                     <textarea
                       rows={3}
+                      value={questionText}
+                      onChange={(e) => setQuestionText(e.target.value)}
                       placeholder="اكتب استفسارك أو الحالة التسويقية لمشروعك هنا..."
                       className="w-full p-3 rounded-xl bg-brand-dark-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-emerald-500 resize-none"
                     />
                     <div className="flex justify-end">
                       <button
                         type="button"
-                        onClick={() => alert("تم إرسال سؤالك للمستشار وسيرد عليك قريباً.")}
-                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-brand-amber-400 to-brand-amber-500 text-slate-950 font-bold text-xs shadow-gold-glow hover:brightness-110 active:scale-95 transition-all"
+                        onClick={() => {
+                          const msg = `مرحباً أستاذ أحمد، لدي سؤال بخصوص دورة (${course.title}):\n${questionText.trim() || "أرغب في الاستفسار عن تفاصيل الدورة والتسجيل."}`;
+                          window.open(
+                            `https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}?text=${encodeURIComponent(msg)}`,
+                            "_blank",
+                            "noopener,noreferrer"
+                          );
+                          setQuestionText("");
+                        }}
+                        className="px-4 py-2 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-bold text-xs transition-colors"
                       >
-                        إرسال السؤال ⚡
+                        إرسال السؤال عبر الواتساب
                       </button>
                     </div>
                   </div>
@@ -288,6 +310,40 @@ export default function CourseClientView({ initialCourseId }: { initialCourseId?
 
           {/* Syllabus Sidebar (4 Cols) */}
           <div className="lg:col-span-4 space-y-6 text-right">
+            {/* Enroll / Purchase CTA */}
+            <div className="p-5 rounded-3xl bg-brand-dark-850 border border-brand-amber-400/35 shadow-xl space-y-3">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs text-slate-400 font-semibold">رسوم التسجيل الكاملة</span>
+                <span className="font-alexandria font-black text-2xl text-brand-amber-300">
+                  {formatSAR(course.price)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  addItem({
+                    id: course.id,
+                    title: course.title,
+                    price: course.price,
+                    originalPrice: course.originalPrice,
+                    type: "COURSE",
+                    coverImage: course.thumbnail,
+                  })
+                }
+                className="w-full py-3 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-alexandria font-bold text-xs sm:text-sm transition-colors"
+              >
+                إضافة الدورة إلى السلة والتسجيل
+              </button>
+              <a
+                href={`https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}?text=${encodeURIComponent(`مرحباً أستاذ أحمد، أرغب في التسجيل في دورة: ${course.title} (${formatSAR(course.price)})`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full py-2.5 rounded-xl bg-brand-emerald-600/20 hover:bg-brand-emerald-600/30 border border-brand-emerald-500/35 text-brand-emerald-300 font-bold text-xs text-center transition-colors"
+              >
+                استفسار أو تسجيل مباشر عبر الواتساب
+              </a>
+            </div>
+
             {/* Progress Card */}
             <div className="p-5 rounded-3xl bg-brand-dark-850 border border-brand-emerald-500/20 shadow-xl space-y-3">
               <div className="flex items-center justify-between text-xs">

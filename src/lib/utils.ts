@@ -10,23 +10,12 @@ export function getAssetPath(path: string): string {
   if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("data:")) {
     return path;
   }
-  
-  // Detect if running on Vercel, local preview, or GitHub Pages
-  const isVercelOrLocal = typeof window !== "undefined" 
-    ? !window.location.hostname.includes("github.io")
-    : Boolean(process.env.VERCEL || process.env.NEXT_PUBLIC_VERCEL_ENV);
 
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
+  const strippedPath = cleanPath.replace(/^\/ecommerce-store/, "");
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
-  if (isVercelOrLocal) {
-    return cleanPath.replace(/^\/ecommerce-store/, "");
-  }
-
-  // GitHub Pages environment
-  if (cleanPath.startsWith("/ecommerce-store/")) {
-    return cleanPath;
-  }
-  return `/ecommerce-store${cleanPath}`;
+  return `${basePath}${strippedPath}`;
 }
 
 export function formatSAR(amount: number): string {
@@ -51,10 +40,10 @@ export function formatArabicDate(dateString: string | Date): string {
 }
 
 export function calculateCartSummary(subtotal: number, shipping: number = 0, discount: number = 0) {
-  const discountedSubtotal = Math.max(0, subtotal - discount);
-  const vatRate = 0.15; // 15% VAT in Saudi Arabia
-  const vatAmount = discountedSubtotal * vatRate;
-  const total = discountedSubtotal + vatAmount + shipping;
+  const discountedSubtotal = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
+  // Prices shown across the store are VAT-inclusive (15% Saudi Arabia VAT)
+  const vatAmount = Math.round(((discountedSubtotal * 15) / 115) * 100) / 100;
+  const total = Math.max(0, Math.round((discountedSubtotal + shipping) * 100) / 100);
 
   return {
     subtotal: discountedSubtotal,

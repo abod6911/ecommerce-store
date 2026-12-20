@@ -86,7 +86,7 @@ export default function EmailOtpAuthModal({ isOpen, onClose }: EmailOtpAuthModal
     const res = await requestEmailOtp(email.trim(), fullName.trim(), phone.trim());
     setIsLoading(false);
 
-    if (res.success || process.env.NODE_ENV !== "production") {
+    if (res.success) {
       setStep(2);
       setResendCountdown(60);
       setCanResend(false);
@@ -286,35 +286,22 @@ export default function EmailOtpAuthModal({ isOpen, onClose }: EmailOtpAuthModal
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-brand-amber-400 via-brand-amber-500 to-brand-amber-600 text-slate-950 font-alexandria font-bold text-xs sm:text-sm shadow-gold-glow hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full py-3.5 px-4 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-alexandria font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isLoading ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
                     <Mail className="w-4 h-4" />
-                    <span>إرسال رمز التحقق ✉️</span>
+                    <span>إرسال رمز التحقق</span>
                   </>
                 )}
               </button>
 
-              {/* Quick Demo Shortcuts */}
-              <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFullName("أحمد الشوا (المشرف)");
-                    setEmail("admin@alshawa.com");
-                    setPhone("0555583379");
-                    setAdminRole(true);
-                    effectiveOnClose();
-                  }}
-                  className="hover:text-brand-amber-300 transition-colors font-bold text-brand-amber-400/90"
-                >
-                  ⚡ دخول سريع كمدير (Admin Bypass)
-                </button>
-                <span className="text-slate-600">•</span>
-                <span>تشفير 256-bit</span>
+              {/* Security Note */}
+              <div className="pt-2 border-t border-white/10 flex items-center justify-center gap-2 text-[11px] text-slate-400">
+                <ShieldCheck className="w-3.5 h-3.5 text-brand-emerald-400" />
+                <span>اتصال مشفّر وآمن لحماية حسابك</span>
               </div>
             </form>
           )}
@@ -360,14 +347,14 @@ export default function EmailOtpAuthModal({ isOpen, onClose }: EmailOtpAuthModal
                   type="button"
                   onClick={() => handleVerifyCode()}
                   disabled={isLoading || otpValues.some((v) => !v)}
-                  className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-brand-emerald-500 to-teal-600 text-white font-alexandria font-bold text-xs sm:text-sm shadow-emerald-glow hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-3.5 px-4 rounded-xl bg-brand-emerald-600 hover:bg-brand-emerald-500 text-white font-alexandria font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isLoading ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
                   ) : (
                     <>
                       <Lock className="w-4 h-4" />
-                      <span>تأكيد الرمز والدخول 🔐</span>
+                      <span>تأكيد الرمز والدخول</span>
                     </>
                   )}
                 </button>
@@ -425,7 +412,7 @@ export default function EmailOtpAuthModal({ isOpen, onClose }: EmailOtpAuthModal
           {/* Footer Security Badge */}
           <div className="pt-2 border-t border-white/5 flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
             <ShieldCheck className="w-3.5 h-3.5 text-brand-emerald-400 shrink-0" />
-            <span>نظام توثيق سحابي مشفر • متصل بـ Supabase Auth</span>
+            <span>دخول آمن عبر رمز التحقق لمرة واحدة</span>
           </div>
         </motion.div>
       </div>

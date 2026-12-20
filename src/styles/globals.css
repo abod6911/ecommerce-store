@@ -18,14 +18,14 @@ html {
   direction: rtl;
   scroll-behavior: smooth;
   color-scheme: dark;
-  background-color: #061412;
+  background-color: #050A14;
   color: #F8FAFC;
   font-family: var(--font-ibm), var(--font-cairo), system-ui, -apple-system, sans-serif;
   letter-spacing: normal;
 }
 
 body {
-  background-color: #061412;
+  background-color: #050A14;
   color: #F8FAFC;
   overflow-x: hidden;
   min-height: 100vh;
@@ -46,35 +46,35 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 ::-webkit-scrollbar-track {
-  background: #040D0B;
+  background: #050A14;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #143833;
+  background: #1A3257;
   border-radius: 4px;
-  border: 1px solid rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(200, 162, 90, 0.15);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #059669;
+  background: #3178C6;
 }
 
 /* Ultra Luxury Glassmorphic Surfaces */
 .glass-surface {
-  background: rgba(13, 38, 34, 0.65);
+  background: rgba(12, 25, 46, 0.75);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(52, 211, 153, 0.15);
+  border: 1px solid rgba(91, 155, 213, 0.18);
 }
 
 .glass-surface-hover {
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .glass-surface-hover:hover {
-  background: rgba(13, 38, 34, 0.85);
-  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(17, 34, 61, 0.9);
+  border-color: rgba(200, 162, 90, 0.35);
   transform: translateY(-4px);
-  box-shadow: 0 16px 35px -10px rgba(0, 0, 0, 0.7), 0 0 25px -5px rgba(245, 158, 11, 0.2);
+  box-shadow: 0 16px 35px -10px rgba(0, 0, 0, 0.7), 0 0 25px -5px rgba(200, 162, 90, 0.18);
 }
 
 .gold-text-gradient {
@@ -84,7 +84,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .emerald-text-gradient {
-  background: linear-gradient(135deg, #ECFDF5 0%, #6EE7B7 40%, #10B981 80%, #059669 100%);
+  background: linear-gradient(135deg, #E6F1FC 0%, #93C2EC 40%, #3178C6 80%, #1D4E89 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }

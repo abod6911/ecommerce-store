@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { PaymentMethod, StoreEventType } from "@/lib/supabase/types";
 import {
   sanitizeText,
@@ -53,6 +53,7 @@ export async function logStoreActivity(
   metadata: Record<string, any> = {},
   userId?: string | null
 ) {
+  if (!isSupabaseConfigured) return { success: true };
   try {
     const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "server-agent";
 
@@ -108,43 +109,56 @@ export async function createBookOrder(params: CreateOrderParams) {
     const orderNumber = `SHW-${randomSuffix}`;
     const trackingCode = `SMSA-${Date.now().toString().slice(-8)}`;
     const safeQuantity = Math.max(1, Math.min(50, Math.floor(Number(params.quantity) || 1)));
+    let savedOrder: any = null;
 
-    const { data, error } = await (supabase.from("book_orders") as any)
-      .insert({
-        order_number: orderNumber,
-        user_id: params.userId || null,
-        customer_name: cleanName,
-        customer_phone: cleanPhone,
-        customer_email: cleanEmail,
-        shipping_city: cleanCity,
-        shipping_address: cleanAddress,
-        book_title: cleanTitle,
-        quantity: safeQuantity,
-        amount_sar: verifiedPricing.totalSar,
-        payment_method: params.paymentMethod,
-        payment_status: params.paymentMethod === "cod" ? "pending" : "paid",
-        shipping_status: "processing",
-        courier_name: cleanCity === "جدة" ? "LOCAL_DRIVER" : "SMSA",
-        tracking_code: trackingCode,
-        notes: cleanNotes,
-      })
-      .select()
-      .single();
+    if (isSupabaseConfigured) {
+      const { data, error } = await (supabase.from("book_orders") as any)
+        .insert({
+          order_number: orderNumber,
+          user_id: params.userId || null,
+          customer_name: cleanName,
+          customer_phone: cleanPhone,
+          customer_email: cleanEmail,
+          shipping_city: cleanCity,
+          shipping_address: cleanAddress,
+          book_title: cleanTitle,
+          quantity: safeQuantity,
+          amount_sar: verifiedPricing.totalSar,
+          payment_method: params.paymentMethod,
+          payment_status: "pending",
+          shipping_status: "processing",
+          courier_name: cleanCity === "جدة" ? "LOCAL_DRIVER" : "SMSA",
+          tracking_code: trackingCode,
+          notes: cleanNotes,
+        })
+        .select()
+        .single();
 
-    // Log telemetry event
-    await logStoreActivity("book_order_created", {
-      orderNumber,
-      bookTitle: cleanTitle,
-      amountSar: verifiedPricing.totalSar,
-      paymentMethod: params.paymentMethod,
-      city: cleanCity,
-    }, params.userId);
+      if (error) {
+        console.error("Supabase createBookOrder error:", error);
+        return {
+          success: false,
+          error: "تعذر حفظ الطلب في قاعدة البيانات حالياً. يرجى المحاولة مرة أخرى أو إرسال الطلب عبر الواتساب.",
+        };
+      }
+      savedOrder = data;
+
+      await logStoreActivity("book_order_created", {
+        orderNumber,
+        bookTitle: cleanTitle,
+        amountSar: verifiedPricing.totalSar,
+        paymentMethod: params.paymentMethod,
+        city: cleanCity,
+      }, params.userId);
+    }
 
     return {
       success: true,
-      order: data,
+      order: savedOrder,
       orderNumber,
       trackingCode,
+      totalSar: verifiedPricing.totalSar,
+      persistedToCloud: isSupabaseConfigured,
     };
   } catch (err: any) {
     console.error("Create Book Order Exception:", err);
@@ -183,41 +197,58 @@ export async function createConsultationBooking(params: CreateBookingParams) {
     const extraHours = Math.max(0, Math.min(8, Math.floor(Number(params.extraHours) || 0)));
     const authoritativePriceSar = 800 + extraHours * 200;
 
-    const zoomMeetingId = Math.floor(10000000000 + Math.random() * 90000000000);
-    const zoomUrl = `https://zoom.us/j/${zoomMeetingId}?pwd=VIP_SHAWA`;
+    // Normalize session_type to match DB CHECK constraint ('in_person_jeddah' | 'online_zoom')
+    const normalizedSessionType =
+      cleanSessionType.includes("online") || cleanSessionType.includes("zoom")
+        ? "online_zoom"
+        : "in_person_jeddah";
 
-    const { data, error } = await (supabase.from("consultation_bookings") as any)
-      .insert({
-        user_id: params.userId || null,
-        client_name: cleanName,
-        client_phone: cleanPhone,
-        client_email: cleanEmail,
-        session_type: cleanSessionType,
-        session_date: cleanDate,
-        time_slot: cleanSlot,
-        price_sar: authoritativePriceSar,
-        payment_status: "paid",
-        payment_method: sanitizeText(params.paymentMethod, 30),
-        zoom_url: zoomUrl,
-        status: "upcoming",
-        intake_data: params.intakeData || {},
-      })
-      .select()
-      .single();
+    const zoomUrl = normalizedSessionType === "online_zoom" ? null : null;
+    let savedBooking: any = null;
 
-    // Log telemetry event
-    await logStoreActivity("consultation_booked", {
-      bookingId: data?.id,
-      sessionType: cleanSessionType,
-      sessionDate: cleanDate,
-      timeSlot: cleanSlot,
-      priceSar: authoritativePriceSar,
-    }, params.userId);
+    if (isSupabaseConfigured) {
+      const { data, error } = await (supabase.from("consultation_bookings") as any)
+        .insert({
+          user_id: params.userId || null,
+          client_name: cleanName,
+          client_phone: cleanPhone,
+          client_email: cleanEmail,
+          session_type: normalizedSessionType,
+          session_date: cleanDate,
+          time_slot: cleanSlot,
+          price_sar: authoritativePriceSar,
+          payment_status: "pending",
+          payment_method: sanitizeText(params.paymentMethod, 30) || "whatsapp",
+          zoom_url: zoomUrl,
+          status: "upcoming",
+          intake_data: params.intakeData || {},
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error("Supabase createConsultationBooking error:", error);
+        return {
+          success: false,
+          error: "تعذر تسجيل الحجز في قاعدة البيانات حالياً. يرجى المحاولة مرة أخرى أو التواصل عبر الواتساب.",
+        };
+      }
+      savedBooking = data;
+
+      await logStoreActivity("consultation_booked", {
+        bookingId: data?.id,
+        sessionType: normalizedSessionType,
+        sessionDate: cleanDate,
+        timeSlot: cleanSlot,
+        priceSar: authoritativePriceSar,
+      }, params.userId);
+    }
 
     return {
       success: true,
-      booking: data,
+      booking: savedBooking,
       zoomUrl,
+      persistedToCloud: isSupabaseConfigured,
     };
   } catch (err: any) {
     console.error("Create Consultation Exception:", err);
@@ -236,6 +267,12 @@ export async function requestEmailOtp(
   fullName: string,
   phone: string
 ): Promise<{ success: boolean; error?: string }> {
+  if (!isSupabaseConfigured) {
+    return {
+      success: false,
+      error: "خدمة التحقق عبر البريد الإلكتروني غير مفعّلة بعد. يمكنك إتمام طلبك أو حجزك مباشرة عبر الواتساب.",
+    };
+  }
   try {
     const cleanEmail = sanitizeText(email, 160).toLowerCase();
     const cleanName = sanitizeText(fullName, 120);
@@ -285,6 +322,12 @@ export async function verifyEmailOtp(
   fullName?: string,
   phone?: string
 ): Promise<{ success: boolean; error?: string; user?: any; session?: any }> {
+  if (!isSupabaseConfigured) {
+    return {
+      success: false,
+      error: "خدمة التحقق عبر البريد الإلكتروني غير مفعّلة بعد.",
+    };
+  }
   try {
     const cleanEmail = sanitizeText(email, 160).toLowerCase();
     const cleanToken = (token || "").replace(/\D/g, "").slice(0, 6);

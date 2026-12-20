@@ -22,10 +22,10 @@ import { useAdmin } from "@/context/AdminContext";
 import { AdminCustomer } from "@/data/adminMockData";
 
 const TAG_LABELS = {
-  ALL_PRODUCTS: { label: "عميل VIP متكامل ⭐", color: "bg-brand-amber-400/20 text-brand-amber-300 border-brand-amber-400/40" },
-  VIP_CONSULTING: { label: "عميل استشارات VIP", color: "bg-brand-emerald-500/20 text-brand-emerald-400 border-brand-emerald-500/40" },
-  BOOK_BUYER: { label: "مشتري كتب مطبوعة", color: "bg-teal-500/20 text-teal-300 border-teal-500/40" },
-  COURSE_STUDENT: { label: "مشترك دورات DRM", color: "bg-blue-500/20 text-blue-300 border-blue-500/40" },
+  ALL_PRODUCTS: { label: "عميل مميز", color: "bg-brand-amber-500/15 text-brand-amber-300 border-brand-amber-500/35" },
+  VIP_CONSULTING: { label: "عميل استشارات", color: "bg-brand-emerald-500/15 text-brand-emerald-300 border-brand-emerald-500/35" },
+  BOOK_BUYER: { label: "مشتري كتب", color: "bg-sky-500/15 text-sky-300 border-sky-500/30" },
+  COURSE_STUDENT: { label: "متدرب دورات", color: "bg-blue-500/15 text-blue-300 border-blue-500/30" },
 };
 
 export default function CustomersCrm() {
@@ -78,7 +78,7 @@ export default function CustomersCrm() {
           <button
             type="button"
             onClick={() => exportToCsv("customers")}
-            className="px-4 py-3 rounded-2xl bg-gradient-to-r from-brand-amber-400 to-brand-amber-500 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-gold-glow hover:brightness-110 active:scale-95 transition-all whitespace-nowrap"
+            className="px-4 py-2.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-bold text-xs flex items-center gap-2 transition-colors whitespace-nowrap"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>تصدير بيانات العملاء (CRM)</span>
@@ -103,7 +103,7 @@ export default function CustomersCrm() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {filteredCustomers.map((cust) => (
+              {filteredCustomers.length > 0 ? filteredCustomers.map((cust) => (
                 <tr key={cust.id} className="hover:bg-white/[0.03] transition-colors">
                   {/* Name & Phone */}
                   <td className="py-4 px-5">
@@ -167,7 +167,13 @@ export default function CustomersCrm() {
                     </button>
                   </td>
                 </tr>
-              ))}
+              )) : (
+                <tr>
+                  <td colSpan={8} className="py-10 text-center text-slate-400 text-xs">
+                    لا يوجد عملاء مطابقون لمعايير البحث حالياً.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { formatSAR } from "@/lib/utils";
 import { useUserAuth, ShippingOrderRecord } from "@/context/UserAuthContext";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
 
 const COURIER_INFO = {
   SMSA: { name: "سمسا إكسبريس (SMSA Express)", trackUrl: "https://www.smsaexpress.com/ar/tracking", color: "text-amber-400" },
@@ -28,33 +29,90 @@ export default function OrderTracking() {
   const { shippingOrders } = useUserAuth();
   const [searchCode, setSearchCode] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<ShippingOrderRecord | null>(shippingOrders[0] || null);
+  const [notFoundMsg, setNotFoundMsg] = useState("");
   const [copiedTrack, setCopiedTrack] = useState(false);
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchCode.trim()) return;
-    const found = shippingOrders.find(
+    const query = searchCode.trim().toLowerCase();
+    if (!query) return;
+
+    // 1. Try secure Supabase RPC first when cloud DB is configured
+    if (isSupabaseConfigured) {
+      try {
+        const { data } = await (supabase as any).rpc("track_order_public", {
+          p_order_number: searchCode.trim(),
+        });
+        if (Array.isArray(data) && data.length > 0) {
+          const row = data[0];
+          setSelectedOrder({
+            id: row.order_number,
+            orderNumber: row.order_number,
+            items: [row.book_title],
+            totalPrice: Number(row.amount_sar) || 0,
+            courier: row.courier_name === "LOCAL_DRIVER" ? "SMSA" : row.courier_name || "SMSA",
+            trackingNumber: row.tracking_code || row.order_number,
+            status:
+              row.shipping_status === "delivered"
+                ? "DELIVERED"
+                : row.shipping_status === "in_transit"
+                ? "OUT_FOR_DELIVERY"
+                : row.shipping_status === "handed_to_courier"
+                ? "HANDED_TO_COURIER"
+                : "CONFIRMED",
+            recipientCity: row.shipping_city || "جدة",
+            estimatedDelivery: row.shipping_city === "جدة" ? "نفس اليوم" : "1-3 أيام عمل",
+            createdAt: row.created_at,
+          });
+          setNotFoundMsg("");
+          return;
+        }
+      } catch (err) {
+        console.warn("Remote order tracking fallback:", err);
+      }
+    }
+
+    // 2. Search both customer's own orders and locally recorded admin orders
+    let ordersPool: ShippingOrderRecord[] = [...shippingOrders];
+    try {
+      const savedAdminOrders = localStorage.getItem("ahmed_admin_orders");
+      if (savedAdminOrders) {
+        const parsed = JSON.parse(savedAdminOrders) as any[];
+        const mapped: ShippingOrderRecord[] = parsed.map((o) => ({
+          id: o.id,
+          orderNumber: o.orderNumber,
+          items: [o.bookTitle],
+          totalPrice: o.totalPrice,
+          courier: o.courierName === "LOCAL_DRIVER" ? "SMSA" : o.courierName,
+          trackingNumber: o.trackingCode || o.orderNumber,
+          status:
+            o.shippingStatus === "DELIVERED"
+              ? "DELIVERED"
+              : o.shippingStatus === "IN_TRANSIT"
+              ? "OUT_FOR_DELIVERY"
+              : o.shippingStatus === "HANDED_TO_COURIER"
+              ? "HANDED_TO_COURIER"
+              : "CONFIRMED",
+          recipientCity: o.shippingCity,
+          estimatedDelivery: o.shippingCity === "جدة" ? "نفس اليوم (3-6 ساعات)" : "1-3 أيام عمل",
+          createdAt: o.createdAt,
+        }));
+        ordersPool = [...mapped, ...ordersPool];
+      }
+    } catch {}
+
+    const found = ordersPool.find(
       (o) =>
-        o.orderNumber.toLowerCase().includes(searchCode.trim().toLowerCase()) ||
-        o.trackingNumber.toLowerCase().includes(searchCode.trim().toLowerCase())
+        o.orderNumber.toLowerCase() === query ||
+        o.orderNumber.toLowerCase().includes(query) ||
+        o.trackingNumber.toLowerCase().includes(query)
     );
     if (found) {
       setSelectedOrder(found);
+      setNotFoundMsg("");
     } else {
-      // Mock generate on search for demo
-      const mockOrder: ShippingOrderRecord = {
-        id: `ord-${Date.now()}`,
-        orderNumber: searchCode.trim().toUpperCase(),
-        items: ["كتاب إستراتيجيات التسويق الرقمي (نسخة مطبوعة)"],
-        totalPrice: 165,
-        courier: "SMSA",
-        trackingNumber: `SMSA-SA-${Math.floor(10000000 + Math.random() * 90000000)}`,
-        status: "OUT_FOR_DELIVERY",
-        recipientCity: "الرياض - حي الياسمين",
-        estimatedDelivery: "غداً خلال ساعات العمل",
-        createdAt: new Date().toISOString(),
-      };
-      setSelectedOrder(mockOrder);
+      setSelectedOrder(null);
+      setNotFoundMsg(`لم يتم العثور على شحنة بالرقم "${searchCode.trim()}". يرجى التحقق من الرقم أو التواصل معنا عبر الواتساب للمتابعة.`);
     }
   };
 
@@ -113,6 +171,7 @@ export default function OrderTracking() {
           />
           <button
             type="submit"
+            aria-label="بحث عن الطلب"
             className="absolute left-2.5 top-2.5 text-slate-400 hover:text-brand-amber-300 transition-colors"
           >
             <Search className="w-4 h-4" />
@@ -197,7 +256,7 @@ export default function OrderTracking() {
                 className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors"
                 title="نسخ رقم التتبع"
               >
-                {copiedTrack ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedTrack ? <Check className="w-3.5 h-3.5 text-brand-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>
 
@@ -205,7 +264,7 @@ export default function OrderTracking() {
               href={COURIER_INFO[selectedOrder.courier]?.trackUrl || "#"}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-brand-amber-400 to-brand-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-gold-glow hover:brightness-110 transition-all whitespace-nowrap"
+              className="px-4 py-2 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-bold text-xs flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
               <span>متابعة الشحنة في موقع الناقل</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -213,8 +272,8 @@ export default function OrderTracking() {
           </div>
         </div>
       ) : (
-        <div className="p-8 text-center text-slate-400 text-xs">
-          لا توجد شحنات مسجلة بهذا الرقم حالياً.
+        <div className="p-8 text-center text-slate-300 text-xs space-y-2">
+          <p>{notFoundMsg || "أدخل رقم طلبك أو بوليصة الشحن لمتابعة حالة الشحنة."}</p>
         </div>
       )}
     </div>

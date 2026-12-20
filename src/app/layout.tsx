@@ -41,17 +41,49 @@ const amiriFont = Amiri({
   preload: true,
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ahmed-alshawa.vercel.app";
+
 export const metadata: Metadata = {
-  title: "أحمد الشوا | المستشار ومدرب التسويق الرقمي المعتمد",
-  description: "المنصة الرسمية للمستشار أحمد الشوا. كتب حصرية، برامج ماستر كلاس مشفرة DRM، استشارات VIP مخصصة لرواد الأعمال والمستثمرين في السعودية والخليج.",
-  keywords: ["أحمد الشوا", "استشارات تسويقية", "كتب التسويق الرقمي", "سيكولوجية الإقناع", "ماستر كلاس إعلانات", "جدة", "السعودية"],
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "أحمد الشوا | المستشار ومدرب التسويق الرقمي المعتمد",
+    template: "%s | أحمد الشوا",
+  },
+  description: "المنصة الرسمية للمستشار أحمد الشوا. كتب حصرية، برامج تدريبية متخصصة، استشارات تنفيذية VIP لرواد الأعمال وأصحاب المشاريع في السعودية والخليج.",
+  keywords: ["أحمد الشوا", "استشارات تسويقية", "كتب التسويق الرقمي", "سيكولوجية الإقناع", "دورات تسويق", "جدة", "السعودية"],
   authors: [{ name: "Ahmed Alshawa" }],
+  icons: {
+    icon: "/images/logo.jpg",
+    apple: "/images/logo.jpg",
+  },
+  openGraph: {
+    type: "website",
+    locale: "ar_SA",
+    siteName: "منصة المستشار أحمد الشوا",
+    title: "أحمد الشوا | المستشار ومدرب التسويق الرقمي المعتمد",
+    description: "كتب حصرية، برامج تدريبية معتمدة، واستشارات تسويقية حضورية في جدة وعن بُعد عبر Zoom.",
+    images: [
+      {
+        url: "/images/ahmed-alshawa-hero.jpg",
+        width: 1200,
+        height: 630,
+        alt: "أحمد الشوا - مستشار ومدرب تسويق رقمي معتمد",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "أحمد الشوا | المستشار ومدرب التسويق الرقمي المعتمد",
+    description: "كتب حصرية، برامج تدريبية معتمدة، واستشارات تسويقية حضورية في جدة وعن بُعد عبر Zoom.",
+    images: ["/images/ahmed-alshawa-hero.jpg"],
+  },
 };
 
 export const viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  themeColor: "#050A14",
 };
 
 export default function RootLayout({

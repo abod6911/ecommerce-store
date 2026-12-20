@@ -19,6 +19,7 @@ interface CalendarSyncProps {
   deliveryType: "IN_PERSON" | "ONLINE_ZOOM";
   deliveryLabel: string;
   dateStr: string;
+  isoDate?: string;
   timeSlot: string;
   zoomLink?: string;
   clientName: string;
@@ -29,38 +30,62 @@ export default function CalendarSync({
   deliveryType,
   deliveryLabel,
   dateStr,
+  isoDate,
   timeSlot,
-  zoomLink = "https://zoom.us/j/98421048892?pwd=VIP_SHAWA_MEETING",
+  zoomLink,
   clientName,
 }: CalendarSyncProps) {
   const [copiedZoom, setCopiedZoom] = useState(false);
 
   const handleCopyZoom = () => {
+    if (!zoomLink) return;
     navigator.clipboard.writeText(zoomLink);
     setCopiedZoom(true);
     setTimeout(() => setCopiedZoom(false), 2500);
   };
 
-  // Generate Google Calendar Link
-  const generateGoogleCalendarUrl = () => {
-    const title = encodeURIComponent(`استشارة: ${sessionTitle} مع المستشار أحمد الشوا`);
-    const details = encodeURIComponent(
-      `جلسة استشارية خاصة مع المستشار ومدرب التسويق أحمد الشوا.\n\nالمستفيد: ${clientName}\nالنوع: ${deliveryLabel}\nالموعد: ${dateStr} - ${timeSlot}\nرابط اللقاء: ${zoomLink}`
-    );
-    const location = encodeURIComponent(deliveryType === "IN_PERSON" ? "مقر مكتب المستشار أحمد الشوا - جدة" : zoomLink);
-    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${location}`;
+  // Convert isoDate (YYYY-MM-DD) + Arabic timeSlot ("04:30 م") to ICS UTC-less floating start/end
+  const buildIcsDateRange = () => {
+    const baseDate = isoDate ? isoDate.replace(/-/g, "") : new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const match = timeSlot.match(/(\d{1,2}):(\d{2})/);
+    let hour = match ? parseInt(match[1], 10) : 11;
+    const min = match ? parseInt(match[2], 10) : 0;
+    if (timeSlot.includes("م") && hour < 12) hour += 12;
+    if (timeSlot.includes("ص") && hour === 12) hour = 0;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const endHour = Math.min(23, hour + 2);
+    return {
+      start: `${baseDate}T${pad(hour)}${pad(min)}00`,
+      end: `${baseDate}T${pad(endHour)}${pad(min)}00`,
+    };
   };
 
-  // Download real .ics File
+  // Generate Google Calendar Link
+  const generateGoogleCalendarUrl = () => {
+    const { start, end } = buildIcsDateRange();
+    const title = encodeURIComponent(`استشارة: ${sessionTitle} مع المستشار أحمد الشوا`);
+    const details = encodeURIComponent(
+      `جلسة استشارية خاصة مع المستشار ومدرب التسويق أحمد الشوا.\n\nالمستفيد: ${clientName}\nالنوع: ${deliveryLabel}\nالموعد: ${dateStr} - ${timeSlot}${zoomLink ? `\nرابط اللقاء: ${zoomLink}` : "\nسيتم إرسال تفاصيل القاعة / الرابط عبر الواتساب."}`
+    );
+    const location = encodeURIComponent(
+      deliveryType === "IN_PERSON" ? "مقر مكتب المستشار أحمد الشوا - جدة" : zoomLink || "Zoom (يُرسل عبر الواتساب)"
+    );
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&ctz=Asia/Riyadh&details=${details}&location=${location}`;
+  };
+
+  // Download real .ics File with valid DTSTART/DTEND
   const handleDownloadICS = () => {
+    const { start, end } = buildIcsDateRange();
     const icsContent = `BEGIN:VCALENDAR
 VERSION:2.0
 PRODID:-//Ahmed Alshawa//Consultation Booking//AR
 CALSCALE:GREGORIAN
 BEGIN:VEVENT
+DTSTART;TZID=Asia/Riyadh:${start}
+DTEND;TZID=Asia/Riyadh:${end}
 SUMMARY:استشارة: ${sessionTitle} - أحمد الشوا
 DESCRIPTION:جلسة استشارية خاصة مع المستشار أحمد الشوا للعميل ${clientName}. ${deliveryLabel}.
-LOCATION:${deliveryType === "IN_PERSON" ? "مكتب المستشار أحمد الشوا - جدة" : zoomLink}
+LOCATION:${deliveryType === "IN_PERSON" ? "مكتب المستشار أحمد الشوا - جدة" : zoomLink || "Zoom"}
 STATUS:CONFIRMED
 END:VEVENT
 END:VCALENDAR`;
@@ -73,6 +98,7 @@ END:VCALENDAR`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -95,18 +121,26 @@ END:VCALENDAR`;
               <Video className="w-4 h-4 text-brand-emerald-400" />
               رابط قاعة Zoom المخصصة للجلسة:
             </span>
-            <button
-              type="button"
-              onClick={handleCopyZoom}
-              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-brand-amber-300 text-[11px] font-bold flex items-center gap-1 transition-colors"
-            >
-              {copiedZoom ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedZoom ? "تم النسخ بنجاح" : "نسخ الرابط"}</span>
-            </button>
+            {zoomLink && (
+              <button
+                type="button"
+                onClick={handleCopyZoom}
+                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-brand-amber-300 text-[11px] font-bold flex items-center gap-1 transition-colors"
+              >
+                {copiedZoom ? <Check className="w-3.5 h-3.5 text-brand-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedZoom ? "تم النسخ بنجاح" : "نسخ الرابط"}</span>
+              </button>
+            )}
           </div>
-          <div className="font-mono text-xs text-brand-emerald-300 truncate bg-brand-dark-950 p-2.5 rounded-lg border border-white/5 select-all">
-            {zoomLink}
-          </div>
+          {zoomLink ? (
+            <div className="font-mono text-xs text-brand-emerald-300 truncate bg-brand-dark-950 p-2.5 rounded-lg border border-white/5 select-all">
+              {zoomLink}
+            </div>
+          ) : (
+            <p className="text-xs text-stone-300 leading-relaxed bg-brand-dark-950 p-3 rounded-lg border border-white/5">
+              سيصلك رابط قاعة Zoom الرسمي فور تأكيد الموعد مع فريق المستشار عبر الواتساب.
+            </p>
+          )}
         </div>
       ) : (
         <div className="p-4 rounded-xl bg-black/40 border border-white/10 space-y-1 text-xs">
@@ -115,7 +149,7 @@ END:VCALENDAR`;
             <span>مقر اللقاء الحضوري (جدة):</span>
           </div>
           <p className="text-slate-300 leading-relaxed text-[11px]">
-            طريق الملك عبدالعزيز، برج النخبة للأعمال، الطابق التاسع - مكتب الاستشارات التسويقية.
+            سيتم إرسال موقع المكتب الدقيق (Google Maps) وتفاصيل الدخول فور تأكيد الموعد عبر الواتساب.
           </p>
         </div>
       )}
@@ -147,7 +181,7 @@ END:VCALENDAR`;
       <div className="p-3 rounded-xl bg-brand-emerald-500/10 border border-brand-emerald-500/20 flex items-center gap-2 text-[11px] text-brand-emerald-300">
         <Bell className="w-4 h-4 text-brand-amber-400 shrink-0" />
         <span>
-          🔔 سيتم إرسال تذكير تلقائي عبر الواتساب قبل الموعد بـ 24 ساعة وبساعتين على الرقم المسجل.
+          سيتم إرسال تذكير بالموعد عبر الواتساب على الرقم المسجل قبل الجلسة.
         </span>
       </div>
     </div>

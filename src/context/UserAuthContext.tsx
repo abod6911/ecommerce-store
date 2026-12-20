@@ -65,44 +65,14 @@ const STORAGE_KEYS = {
   SHIPPING: "ahmed_alshawa_shipping_orders",
 };
 
-const DEFAULT_INITIAL_BOOKINGS: BookingRecord[] = [
-  {
-    id: "booking-demo-1",
-    sessionTitle: "جلسة حضورية خاصة في جدة",
-    deliveryLabel: "لقاء مباشر في المكتب (جدة)",
-    dateStr: "الخميس، 27 أغسطس 2026",
-    timeSlot: "11:00 ص",
-    price: 950,
-    zoomLink: "https://zoom.us/j/98421048892?pwd=VIP_SHAWA_MEETING",
-    intakeCompleted: true,
-    intakeData: {
-      businessField: "متجر إلكتروني للعطور",
-      socialLink: "@aloud_perfumes",
-      marketingChallenge: "تخفيض تكلفة الاستحواذ على العميل في سناب شات",
-    },
-    createdAt: new Date().toISOString(),
-  },
-];
+const DEFAULT_INITIAL_BOOKINGS: BookingRecord[] = [];
 
-const DEFAULT_INITIAL_ORDERS: ShippingOrderRecord[] = [
-  {
-    id: "order-demo-1",
-    orderNumber: "ORD-98421",
-    items: ["كتاب إستراتيجيات التسويق الرقمي (نسخة مطبوعة فاخرة)"],
-    totalPrice: 165,
-    courier: "SMSA",
-    trackingNumber: "SMSA-SA-84920194",
-    status: "OUT_FOR_DELIVERY",
-    recipientCity: "جدة - حي الشاطئ",
-    estimatedDelivery: "اليوم خلال 4 ساعات",
-    createdAt: new Date().toISOString(),
-  },
-];
+const DEFAULT_INITIAL_ORDERS: ShippingOrderRecord[] = [];
 
 export function UserAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [purchasedCourses, setPurchasedCourses] = useState<string[]>(["course-digital-marketing-mastery"]);
+  const [purchasedCourses, setPurchasedCourses] = useState<string[]>([]);
   const [activeBookings, setActiveBookings] = useState<BookingRecord[]>(DEFAULT_INITIAL_BOOKINGS);
   const [shippingOrders, setShippingOrders] = useState<ShippingOrderRecord[]>(DEFAULT_INITIAL_ORDERS);
   const [isLoaded, setIsLoaded] = useState(false);

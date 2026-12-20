@@ -13,14 +13,17 @@ import {
 import { useCart } from "@/context/CartContext";
 import { useSupabaseAuth } from "@/context/SupabaseAuthContext";
 import { INSTRUCTOR_INFO } from "@/data/mockData";
+import { useSiteContent } from "@/context/SiteContentContext";
 
 export default function MobileActionBar() {
   const { itemCount, setIsCartOpen } = useCart();
   const { profile, isAdmin, openAuthModal } = useSupabaseAuth();
+  const { content } = useSiteContent();
+  const whatsappNumber = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
 
   const handleWhatsApp = () => {
     const msg = `مرحباً، أود الاستفسار عن استشارات ودورات المستشار أحمد الشوا.`;
-    window.open(`https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank");
+    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -64,7 +67,7 @@ export default function MobileActionBar() {
         {isAdmin ? (
           <Link
             href="/admin"
-            className="p-2.5 rounded-xl bg-brand-amber-400/20 border border-brand-amber-400/50 text-brand-amber-300 active:scale-95 transition-all flex items-center justify-center shrink-0 shadow-gold-glow"
+            className="p-2.5 rounded-xl bg-brand-amber-500/15 border border-brand-amber-500/40 text-brand-amber-300 active:scale-95 transition-all flex items-center justify-center shrink-0"
             aria-label="لوحة الإدارة"
           >
             <LayoutDashboard className="w-4 h-4" />

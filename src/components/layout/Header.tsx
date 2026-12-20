@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   ShoppingBag,
@@ -25,6 +25,18 @@ export default function Header() {
   const { profile, isAdmin, openAuthModal, signOut } = useSupabaseAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!userDropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [userDropdownOpen]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-brand-dark-950/95 backdrop-blur-xl border-b border-white/[0.07] font-ibm" dir="rtl">
@@ -56,7 +68,7 @@ export default function Header() {
           </Link>
 
           {/* 2. Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-xs xl:text-sm font-semibold text-slate-200 shrink-0">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-xs xl:text-[13px] font-semibold text-slate-200 min-w-0">
             <Link
               href="/"
               className="hover:text-brand-amber-300 transition-colors py-1 whitespace-nowrap border-b-2 border-transparent hover:border-brand-amber-400"
@@ -67,37 +79,37 @@ export default function Header() {
               href="/#about"
               className="hover:text-brand-amber-300 transition-colors py-1 whitespace-nowrap border-b-2 border-transparent hover:border-brand-amber-400"
             >
-              عن المستشار
+              نبذة
             </Link>
             <Link
               href="/#books"
               className="hover:text-brand-amber-300 transition-colors py-1 whitespace-nowrap border-b-2 border-transparent hover:border-brand-amber-400"
             >
-              المتجر والكتب
+              الكتب
             </Link>
             <Link
               href="/#courses"
               className="hover:text-brand-amber-300 transition-colors py-1 whitespace-nowrap border-b-2 border-transparent hover:border-brand-amber-400"
             >
-              الدورات التدريبية
+              الدورات
             </Link>
             <Link
               href="/#services"
               className="hover:text-brand-amber-300 transition-colors py-1 whitespace-nowrap border-b-2 border-transparent hover:border-brand-amber-400"
             >
-              الخدمات التسويقية
+              الخدمات
             </Link>
             <Link
               href="/#booking"
               className="hover:text-brand-amber-300 transition-colors py-1 whitespace-nowrap border-b-2 border-transparent hover:border-brand-amber-400"
             >
-              اللقاءات والاستشارات
+              الاستشارات
             </Link>
             <Link
               href="/#media"
               className="hover:text-brand-amber-300 transition-colors py-1 whitespace-nowrap border-b-2 border-transparent hover:border-brand-amber-400"
             >
-              الظهور الإعلامي
+              الإعلام
             </Link>
           </nav>
 
@@ -130,7 +142,7 @@ export default function Header() {
 
             {/* User Profile / Supabase Auth State Dropdown (Desktop) */}
             {profile ? (
-              <div className="relative hidden md:block">
+              <div ref={dropdownRef} className="relative hidden md:block">
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}

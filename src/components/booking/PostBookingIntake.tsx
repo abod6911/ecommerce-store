@@ -32,14 +32,16 @@ export default function PostBookingIntake({ onComplete, initialField = BUSINESS_
   const [businessField, setBusinessField] = useState(initialField);
   const [socialLink, setSocialLink] = useState("");
   const [marketingChallenge, setMarketingChallenge] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const [isSaved, setIsSaved] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!marketingChallenge.trim()) {
-      alert("يرجى كتابة التحدي التسويقي أو الهدف من الجلسة لمساعدة المستشار في التحضير.");
+      setErrorMsg("يرجى كتابة التحدي التسويقي أو الهدف من الجلسة لمساعدة المستشار في التحضير.");
       return;
     }
+    setErrorMsg("");
     setIsSaved(true);
     onComplete({
       businessField,
@@ -129,6 +131,12 @@ export default function PostBookingIntake({ onComplete, initialField = BUSINESS_
           className="w-full p-3 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-emerald-500 transition-all leading-relaxed resize-none"
         />
       </div>
+
+      {errorMsg && (
+        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+          {errorMsg}
+        </div>
+      )}
 
       {/* Submit Button */}
       <div className="pt-2">

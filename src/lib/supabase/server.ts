@@ -3,9 +3,22 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { Database } from "./types";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://demo-alshawa-platform.supabase.co";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.demo-alshawa-anon-key";
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.demo-alshawa-service-role-key";
+const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const rawAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const rawServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+export const isServerSupabaseConfigured = Boolean(
+  rawUrl &&
+    rawAnonKey &&
+    !rawUrl.includes("demo-alshawa-platform") &&
+    !rawAnonKey.includes("demo-alshawa")
+);
+
+const supabaseUrl = rawUrl || "https://demo-alshawa-platform.supabase.co";
+const supabaseAnonKey =
+  rawAnonKey || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.demo-alshawa-anon-key";
+const supabaseServiceKey =
+  rawServiceKey || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.demo-alshawa-service-role-key";
 
 export function createServerSupabaseClient() {
   const cookieStore = cookies();

@@ -106,7 +106,7 @@ export async function createBookOrder(orderData: {
       quantity: orderData.quantity || 1,
       amount_sar: orderData.amountSar,
       payment_method: orderData.paymentMethod,
-      payment_status: "paid",
+      payment_status: "pending",
       shipping_status: "processing",
       courier_name: "SMSA",
       notes: orderData.notes || null,

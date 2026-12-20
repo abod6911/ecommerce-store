@@ -13,10 +13,10 @@ export default function StorePage() {
           <span>المتجر الرقمي والمطبوعات الفاخرة</span>
         </div>
         <h1 className="font-alexandria font-extrabold text-3xl sm:text-4xl text-white leading-snug">
-          متجر الكتب الحصرية <span className="gold-text-gradient">والماستر كلاس المعتمد</span>
+          متجر الكتب الحصرية <span className="gold-text-gradient">والدورات التدريبية المعتمدة</span>
         </h1>
         <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
-          اختر من بين مؤلفات المستشار أحمد الشوا المطبوعة الفاخرة أو برامجه التدريبية المشفرة بنظام الحماية DRM مع خيارات الشحن السريع والتتبع المباشر.
+          اختر من بين مؤلفات المستشار أحمد الشوا المطبوعة أو برامجه التدريبية المتخصصة مع توصيل داخل جدة وشحن سريع لكافة مدن المملكة.
         </p>
       </div>
 

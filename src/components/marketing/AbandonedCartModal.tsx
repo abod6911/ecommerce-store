@@ -62,8 +62,8 @@ export default function AbandonedCartModal() {
 
   const handleWhatsAppRecovery = () => {
     handleDismiss();
-    const msg = `مرحباً، أود استكمال طلبي المعلق والاستفادة من هدية (ملخص الخطة التسويقية الشاملة).`;
-    window.open(`https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank");
+    const msg = `مرحباً أستاذ أحمد، لدي منتجات في سلة الشراء وأرغب في المساعدة لإتمام الطلب.`;
+    window.open(`https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -92,13 +92,13 @@ export default function AbandonedCartModal() {
 
             <div className="space-y-2">
               <span className="px-2.5 py-0.5 rounded-full bg-brand-amber-400/20 text-brand-amber-300 text-[10px] font-bold border border-brand-amber-400/30 inline-block">
-                هدية حصرية قبل مغادرتك 🎁
+                تذكير لطيف قبل المغادرة
               </span>
               <h3 className="font-alexandria font-bold text-lg sm:text-xl text-white leading-snug">
                 لديك عناصر محفوظة في سلتك!
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                أكمل طلب كتابك أو حجز استشارتك الآن واحصل مجاناً على <strong className="text-brand-amber-300">ملخص الخطة التسويقية الشاملة (PDF تفاعلي)</strong> موقعاً من المستشار أحمد الشوا.
+                يمكنك إكمال طلبك الآن بسهولة وإرساله مباشرة عبر الواتساب، أو التواصل معنا إذا كان لديك أي استفسار قبل التأكيد.
               </p>
             </div>
 
@@ -124,7 +124,7 @@ export default function AbandonedCartModal() {
                 className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-brand-amber-400 via-brand-amber-500 to-brand-amber-600 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-gold-glow hover:brightness-110 active:scale-95 transition-all"
               >
                 <ShoppingBag className="w-4 h-4 shrink-0" />
-                <span>إكمال الطلب واستلام الهدية المجانية</span>
+                <span>إكمال الطلب الآن</span>
                 <ArrowLeft className="w-4 h-4 shrink-0" />
               </button>
 

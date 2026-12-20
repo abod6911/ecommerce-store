@@ -70,7 +70,7 @@ export default function DigitalInvoiceModal({
       margin: 1,
       errorCorrectionLevel: "M",
       color: {
-        dark: "#071612",
+        dark: "#081120",
         light: "#FFFFFF",
       },
     })
@@ -181,7 +181,7 @@ export default function DigitalInvoiceModal({
                   <h4 className="font-cairo font-bold text-lg text-[#F5F2EB] print:text-black">
                     المستشار أحمد الشوا
                   </h4>
-                  <p className="text-xs text-brand-emerald-300 print:text-emerald-800 font-medium">
+                  <p className="text-xs text-brand-emerald-300 print:text-blue-900 font-medium">
                     مدرب تسويق معتمد — المؤسسة العامة للتدريب التقني والمهني (TVTC)
                   </p>
                   <p className="text-[11px] text-stone-400 print:text-gray-600 font-mono">
@@ -191,7 +191,7 @@ export default function DigitalInvoiceModal({
               </div>
 
               <div className="sm:text-left space-y-1.5 shrink-0">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-brand-emerald-950 text-brand-emerald-300 border border-brand-emerald-500/30 text-xs font-bold print:border-emerald-700 print:text-emerald-800">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-brand-emerald-950 text-brand-emerald-300 border border-brand-emerald-500/30 text-xs font-bold print:border-blue-800 print:text-blue-900">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{invoice.paymentStatus === "PAID" ? "مؤكدة ومعتمدة" : "قيد التأكيد"}</span>
                 </div>
@@ -290,7 +290,7 @@ export default function DigitalInvoiceModal({
                   )}
                 </div>
                 <div className="space-y-1.5 text-right">
-                  <span className="text-xs font-bold text-brand-emerald-300 print:text-emerald-800 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-brand-emerald-300 print:text-blue-900 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-brand-amber-400 shrink-0" />
                     <span>رمز التحقق QR الحقيقي</span>
                   </span>

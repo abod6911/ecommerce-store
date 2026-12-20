@@ -103,18 +103,39 @@ export default function BookingWidget() {
   const basePrice = content.consultationPricing.basePrice || BASE_CONSULTATION_PRICE;
   const extraHourPrice = content.consultationPricing.extraHourPrice || EXTRA_HOUR_PRICE;
   const durationText = content.consultationPricing.baseDurationLabel || "ساعتين";
+  const dynamicSessions: SessionType[] = SESSION_TYPES.map((s) => ({
+    ...s,
+    price: basePrice,
+    originalPrice: basePrice,
+    durationLabel: `المدة: ${durationText}`,
+    perks: [
+      `مدة الجلسة الأساسية ${durationText} مقابل ${basePrice} ر.س`,
+      `كل ساعة إضافية بعد ${durationText} بـ ${extraHourPrice} ر.س`,
+      s.perks[2],
+    ],
+  }));
   const { user, login, addBooking, updateBookingIntake } = useUserAuth();
-  const [selectedSession, setSelectedSession] = useState<SessionType>(SESSION_TYPES[0]);
+  const [selectedSessionId, setSelectedSessionId] = useState<string>(SESSION_TYPES[0].id);
+  const selectedSession =
+    dynamicSessions.find((s) => s.id === selectedSessionId) || dynamicSessions[0];
   const [selectedDateIdx, setSelectedDateIdx] = useState(0);
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState(selectedSession.slots[0]);
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState(SESSION_TYPES[0].slots[0]);
   const [clientName, setClientName] = useState(user?.username || "");
   const [clientPhone, setClientPhone] = useState(user?.phone || "");
   const [clientEmail, setClientEmail] = useState(user?.email || "");
   const [whatsappReminder, setWhatsappReminder] = useState(true);
+  const [bookingError, setBookingError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isBooked, setIsBooked] = useState(false);
   const [createdBookingId, setCreatedBookingId] = useState<string>("");
-  const [daysList, setDaysList] = useState(INITIAL_DAYS);
+  const [createdZoomUrl, setCreatedZoomUrl] = useState<string | undefined>(undefined);
+  const [daysList, setDaysList] = useState(
+    INITIAL_DAYS.map((d, i) => ({
+      ...d,
+      isSoldOut: false,
+      isoDate: new Date(Date.now() + (i + 1) * 86400000).toISOString().split("T")[0],
+    }))
+  );
 
   // Sync with logged in user if changed
   useEffect(() => {
@@ -136,32 +157,40 @@ export default function BookingWidget() {
       const dayNum = String(d.getDate());
       const monthName = arabicMonths[d.getMonth()];
       const fullDate = `${dayName}، ${d.getDate()} ${monthName} ${d.getFullYear()}`;
-      const isSoldOut = i === 3;
-      return { dayName, dayNum, monthName, fullDate, isSoldOut };
+      const isoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return { dayName, dayNum, monthName, fullDate, isoDate, isSoldOut: false };
     });
     setDaysList(generated);
   }, []);
 
   const handleSessionChange = (session: SessionType) => {
-    setSelectedSession(session);
+    setSelectedSessionId(session.id);
     if (!session.slots.includes(selectedTimeSlot)) {
       setSelectedTimeSlot(session.slots[0]);
     }
   };
 
-  const currentActiveDay = daysList[selectedDateIdx] || INITIAL_DAYS[0];
+  const currentActiveDay = daysList[selectedDateIdx] || daysList[0];
   const totalPrice = basePrice;
+
+  const formatNormalizedPhone = (raw: string) => {
+    const digits = raw.replace(/\D/g, "");
+    if (digits.startsWith("966")) return `+${digits}`;
+    if (digits.startsWith("0")) return `+966${digits.slice(1)}`;
+    return `+966${digits}`;
+  };
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setBookingError("");
     if (!clientName.trim() || !clientPhone.trim()) {
-      alert("يرجى إدخال الاسم ورقم الجوال والواتساب لاستكمال الحجز.");
+      setBookingError("يرجى إدخال الاسم الكامل ورقم الجوال والواتساب لاستكمال الحجز.");
       return;
     }
     setIsSubmitting(true);
 
     const bookingId = `book-${Date.now()}`;
-    const mappedDate = new Date().toISOString().split("T")[0];
+    const mappedDate = currentActiveDay.isoDate || new Date().toISOString().split("T")[0];
 
     const res = await createConsultationBooking({
       clientName: clientName.trim(),
@@ -171,33 +200,67 @@ export default function BookingWidget() {
       sessionDate: mappedDate,
       timeSlot: selectedTimeSlot,
       priceSar: totalPrice,
-      paymentMethod: "MADA",
+      paymentMethod: "whatsapp",
     });
 
     if (!res.success) {
       setIsSubmitting(false);
-      alert(res.error || "يرجى التحقق من صحة البيانات المدخلة.");
+      setBookingError(res.error || "يرجى التحقق من صحة البيانات المدخلة.");
       return;
     }
 
-    const zoomLink = res.zoomUrl || `https://zoom.us/j/${Math.floor(10000000000 + Math.random() * 90000000000)}?pwd=VIP_SHAWA`;
+    const zoomLink = res.zoomUrl || undefined;
+    const savedId = res.booking?.id || bookingId;
 
     const newBooking: BookingRecord = {
-      id: res.booking?.id || bookingId,
+      id: savedId,
       sessionTitle: `${selectedSession.title} (${durationText})`,
       deliveryLabel: selectedSession.deliveryLabel,
       dateStr: currentActiveDay.fullDate,
       timeSlot: selectedTimeSlot,
       price: totalPrice,
-      zoomLink: zoomLink,
+      zoomLink,
       createdAt: new Date().toISOString(),
     };
 
+    // Sync into admin local bookings queue so /admin/bookings reflects immediately
+    try {
+      const existingRaw = localStorage.getItem("ahmed_admin_consultations");
+      const existing = existingRaw ? JSON.parse(existingRaw) : [];
+      const adminEntry = {
+        id: savedId,
+        clientName: clientName.trim(),
+        clientPhone: clientPhone.trim(),
+        clientEmail: clientEmail?.trim() || "",
+        sessionType:
+          selectedSession.delivery === "ONLINE_ZOOM"
+            ? "استشارة تسويقية عن بُعد (Zoom)"
+            : "جلسة حضورية خاصة في جدة",
+        delivery: selectedSession.delivery,
+        date: currentActiveDay.fullDate,
+        timeSlot: selectedTimeSlot,
+        price: totalPrice,
+        status: "UPCOMING",
+        paymentStatus: "PENDING",
+        paymentMethod: "BANK_TRANSFER",
+        zoomMeetingUrl: zoomLink || "",
+        intakeAnswers: {
+          businessField: "",
+          socialLink: "",
+          marketingChallenge: "",
+          currentBudget: "",
+        },
+        createdAt: new Date().toISOString(),
+      };
+      localStorage.setItem("ahmed_admin_consultations", JSON.stringify([adminEntry, ...existing]));
+    } catch {}
+
     if (!user) {
-      login(clientName, clientPhone, clientEmail);
+      login(clientName.trim(), clientPhone.trim(), clientEmail.trim() || undefined);
     }
     addBooking(newBooking);
-    setCreatedBookingId(res.booking?.id || bookingId);
+    setCreatedBookingId(savedId);
+    setCreatedZoomUrl(zoomLink);
     setIsSubmitting(false);
     setIsBooked(true);
     openWhatsAppConfirmation();
@@ -206,12 +269,25 @@ export default function BookingWidget() {
   const handleIntakeCompleted = (intakeData: { businessField: string; socialLink: string; marketingChallenge: string }) => {
     if (createdBookingId) {
       updateBookingIntake(createdBookingId, intakeData);
+      try {
+        const existingRaw = localStorage.getItem("ahmed_admin_consultations");
+        if (existingRaw) {
+          const parsed = JSON.parse(existingRaw) as any[];
+          const updated = parsed.map((c) =>
+            c.id === createdBookingId
+              ? { ...c, intakeAnswers: { ...c.intakeAnswers, ...intakeData } }
+              : c
+          );
+          localStorage.setItem("ahmed_admin_consultations", JSON.stringify(updated));
+        }
+      } catch {}
     }
   };
 
+  const whatsappNumber = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
   const openWhatsAppConfirmation = () => {
-    const msg = `مرحباً، أود تأكيد حجز ${selectedSession.title} ليوم ${currentActiveDay.fullDate} الساعة ${selectedTimeSlot}.\n\nالاسم: ${clientName}\nالجوال: +966 ${clientPhone}`;
-    window.open(`https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank");
+    const msg = `مرحباً أستاذ أحمد، أود تأكيد حجز ${selectedSession.title} (${durationText}) ليوم ${currentActiveDay.fullDate} الساعة ${selectedTimeSlot}.\n\nالاسم: ${clientName.trim()}\nالجوال: ${formatNormalizedPhone(clientPhone)}\nالسعر الأساسي: ${formatSAR(totalPrice)}`;
+    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -253,7 +329,7 @@ export default function BookingWidget() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {SESSION_TYPES.map((session) => {
+                  {dynamicSessions.map((session) => {
                     const isSelected = selectedSession.id === session.id;
                     return (
                       <div
@@ -448,17 +524,17 @@ export default function BookingWidget() {
                       رقم الجوال والواتساب *
                     </label>
                     <div className="relative flex items-center">
-                      <div className="absolute right-3.5 flex items-center gap-1.5 pointer-events-none text-slate-400 text-xs font-semibold">
-                        <span className="text-sm">🇸🇦</span>
-                        <span className="font-mono text-[11px] text-brand-amber-300">+966</span>
+                      <div className="absolute right-3.5 flex items-center pointer-events-none text-slate-400 text-xs font-semibold">
+                        <span dir="ltr" className="font-mono text-[11px] text-brand-amber-300">+966</span>
                       </div>
                       <input
                         type="tel"
+                        dir="ltr"
                         required
                         value={clientPhone}
                         onChange={(e) => setClientPhone(e.target.value)}
-                        placeholder="555583379"
-                        className="w-full pr-24 pl-3 py-3 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-emerald-500 focus:border-transparent transition-all font-mono"
+                        placeholder="5XXXXXXXX"
+                        className="w-full pr-16 pl-3 py-3 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white text-right placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-emerald-500 focus:border-transparent transition-all font-mono"
                       />
                     </div>
                   </div>
@@ -513,13 +589,19 @@ export default function BookingWidget() {
                       <span>شاملة ضريبة القيمة المضافة 15%</span>
                     </div>
 
+                    {bookingError && (
+                      <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+                        {bookingError}
+                      </div>
+                    )}
+
                     <div className="pt-2">
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full py-3.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-alexandria font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                        className="w-full py-3.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-alexandria font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap disabled:opacity-50"
                       >
-                        <span>{isSubmitting ? "جاري تأكيد الحجز..." : "تأكيد وحجز الموعد"}</span>
+                        <span>{isSubmitting ? "جاري تجهيز طلب الحجز..." : "تأكيد وإرسال الحجز عبر الواتساب"}</span>
                       </button>
                     </div>
                   </div>
@@ -542,7 +624,7 @@ export default function BookingWidget() {
 
             <div className="space-y-2">
               <span className="px-3 py-1 rounded-full bg-brand-amber-400/20 text-brand-amber-300 font-bold text-xs border border-brand-amber-400/40 inline-block">
-                تم تأكيد موعدك ودفع القيمة بنجاح!
+                تم تسجيل طلب الحجز بنجاح — يرجى التأكيد عبر الواتساب
               </span>
               <h3 className="font-alexandria font-bold text-2xl sm:text-3xl text-white leading-[1.4] pb-1">
                 شكراً لك يا {clientName}
@@ -558,7 +640,9 @@ export default function BookingWidget() {
               deliveryType={selectedSession.delivery}
               deliveryLabel={selectedSession.deliveryLabel}
               dateStr={currentActiveDay.fullDate}
+              isoDate={currentActiveDay.isoDate}
               timeSlot={selectedTimeSlot}
+              zoomLink={createdZoomUrl}
               clientName={clientName}
             />
 
@@ -570,7 +654,7 @@ export default function BookingWidget() {
               <button
                 type="button"
                 onClick={openWhatsAppConfirmation}
-                className="w-full sm:flex-1 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-emerald-glow hover:brightness-110 active:scale-95 transition-all whitespace-nowrap"
+                className="w-full sm:flex-1 py-3.5 rounded-xl bg-brand-emerald-600 hover:bg-brand-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
                 <Send className="w-4 h-4 shrink-0" />
                 <span>فتح المحادثة لتأكيد الموعد عبر الواتساب</span>

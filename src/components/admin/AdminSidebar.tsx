@@ -20,7 +20,7 @@ import {
 import { useAdmin } from "@/context/AdminContext";
 import { getAssetPath } from "@/lib/utils";
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { logoutAdmin, metrics } = useAdmin();
 
@@ -67,7 +67,7 @@ export default function AdminSidebar() {
       <div className="space-y-6">
         {/* Logo & Portal Brand */}
         <div className="flex items-center gap-3 border-b border-white/10 pb-5">
-          <div className="w-11 h-11 rounded-2xl overflow-hidden bg-black border-2 border-brand-amber-400/50 p-0.5 shadow-gold-glow flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl overflow-hidden bg-black border border-brand-amber-500/40 p-0.5 flex items-center justify-center shrink-0">
             <img
               src={getAssetPath("/images/logo.jpg")}
               alt="أحمد الشوا"
@@ -76,8 +76,7 @@ export default function AdminSidebar() {
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h2 className="font-alexandria font-bold text-sm text-white">بوابة الإدارة المركزية</h2>
-              <span className="w-2 h-2 rounded-full bg-brand-emerald-400 animate-pulse" />
+              <h2 className="font-alexandria font-bold text-sm text-[#F5F2EB]">لوحة الإدارة</h2>
             </div>
             <p className="text-[11px] text-brand-amber-300 font-medium">
               المستشار أحمد الشوا
@@ -99,9 +98,10 @@ export default function AdminSidebar() {
               <Link
                 key={item.id}
                 href={item.href}
+                onClick={() => onNavigate?.()}
                 className={`flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition-all duration-200 ${
                   isActive
-                    ? "bg-brand-emerald-950/90 text-brand-amber-300 border border-brand-amber-400/40 shadow-gold-glow"
+                    ? "bg-brand-dark-850 text-brand-amber-300 border border-brand-amber-500/40"
                     : "text-slate-300 hover:text-white hover:bg-white/5"
                 }`}
               >

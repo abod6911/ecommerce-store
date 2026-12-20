@@ -171,7 +171,7 @@ export default function ProtectedVideoPlayer({
       ref={containerRef}
       onContextMenu={(e) => {
         e.preventDefault();
-        setSecurityWarning("تم تفعيل نظام الحماية الرقمية DRM: النقر بالزر الأيمن معطل لحفظ الملكية الفكرية.");
+        setSecurityWarning("النقر بالزر الأيمن معطل لحماية حقوق المحتوى.");
         setTimeout(() => setSecurityWarning(null), 4000);
       }}
       className="relative w-full aspect-video bg-brand-dark-950 rounded-3xl overflow-hidden shadow-2xl border border-brand-emerald-500/30 group select-none font-ibm"
@@ -198,7 +198,7 @@ export default function ProtectedVideoPlayer({
       {/* Screen Obscuring Guard on Focus Loss (Anti-Recording) */}
       {isWindowBlurred && (
         <div className="absolute inset-0 z-30 bg-brand-dark-950/90 backdrop-blur-3xl flex flex-col items-center justify-center text-center p-6 space-y-3">
-          <EyeOff className="w-12 h-12 text-brand-amber-400 animate-bounce" />
+          <EyeOff className="w-10 h-10 text-brand-amber-400" />
           <h3 className="text-base font-bold text-white leading-snug">تم إيقاف العرض مؤقتاً لحماية المحتوى الرقمي</h3>
           <p className="text-xs text-slate-300 max-w-sm leading-relaxed">
             انقر داخل نافذة المتصفح لاستئناف مشاهدة المحاضرة المشفرة.
@@ -221,21 +221,25 @@ export default function ProtectedVideoPlayer({
           left: `${watermarkPos.left}%`,
           transition: "top 3s ease-in-out, left 3s ease-in-out",
         }}
-        className="absolute z-20 pointer-events-none opacity-45 hover:opacity-70 bg-black/50 backdrop-blur-[2px] p-2.5 rounded-xl border border-white/10 text-[10px] text-white/90 font-mono flex flex-col gap-0.5"
+        className="absolute z-20 pointer-events-none opacity-45 hover:opacity-70 bg-black/50 backdrop-blur-[2px] p-2.5 rounded-xl border border-white/10 text-[10px] text-white/90 font-mono flex flex-col gap-0.5 text-left"
+        dir="ltr"
       >
         <div className="flex items-center gap-1 font-bold text-brand-amber-300">
           <Shield className="w-3 h-3 text-brand-emerald-400" />
-          <span>{watermarkInfo.userName}</span>
+          <span>{profile?.fullName || "Ahmed Alshawa Academy"}</span>
         </div>
-        <span className="text-[9px] text-slate-300">ID: {watermarkInfo.userId}</span>
-        <span className="text-[9px] text-slate-400">IP: {watermarkInfo.ipMasked} | {watermarkInfo.timestamp}</span>
-        <span className="text-[8px] text-brand-emerald-400 font-bold">{watermarkInfo.sessionToken}</span>
+        {profile && (
+          <>
+            <span className="text-[9px] text-slate-300">ID: {watermarkInfo.userId}</span>
+            <span className="text-[9px] text-slate-400">IP: {watermarkInfo.ipMasked}</span>
+          </>
+        )}
       </div>
 
       {/* Static Corner DRM Token Badge */}
       <div className="absolute top-4 right-4 z-20 pointer-events-none flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-dark-950/80 border border-brand-emerald-500/40 backdrop-blur-md text-[10px] font-semibold text-brand-emerald-300">
         <Lock className="w-3.5 h-3.5 text-brand-amber-400" />
-        <span>بث مشفر ومحمي برقمية DRM</span>
+        <span>محتوى محمي بحقوق النشر</span>
       </div>
 
       {/* Large Center Play Button when Paused */}

@@ -15,8 +15,39 @@ import { formatSAR } from "@/lib/utils";
 import { useAdmin } from "@/context/AdminContext";
 
 export default function AdminCharts() {
-  const { orders } = useAdmin();
+  const { orders, consultations } = useAdmin();
   const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
+
+  const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  const monthlyChartData = React.useMemo(() => {
+    const base = monthNames.slice(0, new Date().getMonth() + 1).map((month) => ({
+      month,
+      books: 0,
+      consultations: 0,
+      courses: 0,
+      total: 0,
+    }));
+    const list = base.length >= 6 ? base.slice(-8) : MONTHLY_REVENUE_CHART.map((m) => ({ ...m }));
+    const indexByMonth = new Map(list.map((m, i) => [m.month, i]));
+
+    for (const o of orders) {
+      const mIdx = new Date(o.createdAt).getMonth();
+      const targetIdx = indexByMonth.get(monthNames[mIdx]);
+      if (targetIdx !== undefined) {
+        list[targetIdx].books += Number(o.totalPrice) || 0;
+        list[targetIdx].total += Number(o.totalPrice) || 0;
+      }
+    }
+    for (const c of consultations) {
+      const mIdx = new Date(c.createdAt).getMonth();
+      const targetIdx = indexByMonth.get(monthNames[mIdx]);
+      if (targetIdx !== undefined) {
+        list[targetIdx].consultations += Number(c.price) || 0;
+        list[targetIdx].total += Number(c.price) || 0;
+      }
+    }
+    return list;
+  }, [orders, consultations]);
 
   // Calculate Order Delivery Statuses
   const statusCounts = {
@@ -27,7 +58,7 @@ export default function AdminCharts() {
   };
   const totalOrders = orders.length || 1;
 
-  const maxMonthlyRevenue = Math.max(...MONTHLY_REVENUE_CHART.map((m) => m.total), 1);
+  const maxMonthlyRevenue = Math.max(...monthlyChartData.map((m) => m.total), 1);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 font-ibm text-right" dir="rtl">
@@ -54,15 +85,15 @@ export default function AdminCharts() {
               الاستشارات VIP
             </span>
             <span className="flex items-center gap-1.5 text-slate-300">
-              <span className="w-2.5 h-2.5 rounded-full bg-teal-400" />
-              الدورات المشفرة
+              <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+              الدورات التدريبية
             </span>
           </div>
         </div>
 
         {/* Responsive Bar Chart Visualizer */}
         <div className="h-64 sm:h-72 w-full flex items-end justify-between gap-2 sm:gap-4 pt-6 pb-2 px-2">
-          {MONTHLY_REVENUE_CHART.map((data, idx) => {
+          {monthlyChartData.map((data, idx) => {
             const heightPct = (data.total / maxMonthlyRevenue) * 100;
             const isHovered = hoveredMonth === idx;
 
@@ -89,7 +120,7 @@ export default function AdminCharts() {
                     </div>
                     <div className="flex justify-between text-[11px] text-slate-300">
                       <span>الدورات:</span>
-                      <span className="font-bold text-teal-300">{formatSAR(data.courses)}</span>
+                      <span className="font-bold text-sky-300">{formatSAR(data.courses)}</span>
                     </div>
                     <div className="flex justify-between text-xs font-bold text-white pt-1 border-t border-white/10">
                       <span>الإجمالي:</span>
@@ -112,7 +143,7 @@ export default function AdminCharts() {
                     style={{ height: `${data.total > 0 ? (data.consultations / data.total) * 100 : 0}%` }}
                   />
                   <div
-                    className="w-full bg-teal-400"
+                    className="w-full bg-sky-400"
                     style={{ height: `${data.total > 0 ? (data.courses / data.total) * 100 : 0}%` }}
                   />
                 </div>
@@ -146,13 +177,13 @@ export default function AdminCharts() {
           <div className="space-y-1">
             <div className="flex justify-between text-xs">
               <span className="text-slate-300 font-bold flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                <span className="w-2.5 h-2.5 rounded-full bg-brand-emerald-500" />
                 تم التوصيل بنجاح:
               </span>
-              <span className="font-bold text-emerald-400">{statusCounts.DELIVERED} طلبات ({Math.round((statusCounts.DELIVERED / totalOrders) * 100)}%)</span>
+              <span className="font-bold text-brand-emerald-400">{statusCounts.DELIVERED} طلبات ({Math.round((statusCounts.DELIVERED / totalOrders) * 100)}%)</span>
             </div>
             <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-              <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${(statusCounts.DELIVERED / totalOrders) * 100}%` }} />
+              <div className="h-full bg-brand-emerald-500 rounded-full" style={{ width: `${(statusCounts.DELIVERED / totalOrders) * 100}%` }} />
             </div>
           </div>
 
@@ -174,13 +205,13 @@ export default function AdminCharts() {
           <div className="space-y-1">
             <div className="flex justify-between text-xs">
               <span className="text-slate-300 font-bold flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-teal-400" />
+                <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
                 تم التسليم لشركة الشحن:
               </span>
-              <span className="font-bold text-teal-300">{statusCounts.HANDED} طلبات ({Math.round((statusCounts.HANDED / totalOrders) * 100)}%)</span>
+              <span className="font-bold text-sky-300">{statusCounts.HANDED} طلبات ({Math.round((statusCounts.HANDED / totalOrders) * 100)}%)</span>
             </div>
             <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
-              <div className="h-full bg-teal-400 rounded-full" style={{ width: `${(statusCounts.HANDED / totalOrders) * 100}%` }} />
+              <div className="h-full bg-sky-400 rounded-full" style={{ width: `${(statusCounts.HANDED / totalOrders) * 100}%` }} />
             </div>
           </div>
 

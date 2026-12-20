@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase/client";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { UserRole } from "@/lib/supabase/types";
 
 export interface UserProfile {
@@ -85,7 +85,12 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
         setUser(null);
       }
 
-      // Check active Supabase session
+      // Check active Supabase session only when real credentials are configured
+      if (!isSupabaseConfigured) {
+        setIsLoading(false);
+        return;
+      }
+
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session?.user) {
           setUser(session.user);
@@ -150,120 +155,100 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
     setIsAuthModalOpen(false);
   };
 
-  const signIn = async (emailOrPhone: string, password = "password123") => {
-    setIsLoading(true);
-
-    // If logging in as owner / super-admin keyword
-    if (
-      emailOrPhone === "admin@ahmedalshawa.com" ||
-      emailOrPhone === "0555583379" ||
-      emailOrPhone.toLowerCase() === "admin" ||
-      emailOrPhone.toLowerCase() === "superadmin"
-    ) {
-      setProfile(DEMO_SUPER_ADMIN_PROFILE);
-      setUser({ id: DEMO_SUPER_ADMIN_PROFILE.id, email: DEMO_SUPER_ADMIN_PROFILE.email });
-      localStorage.setItem("alshawa_auth_profile", JSON.stringify(DEMO_SUPER_ADMIN_PROFILE));
-      setIsLoading(false);
-      closeAuthModal();
-      return { success: true };
+  const signIn = async (emailOrPhone: string, password?: string) => {
+    if (!isSupabaseConfigured) {
+      return {
+        success: false,
+        error: "خدمة تسجيل الدخول السحابي غير مفعّلة بعد. يمكنك الطلب والحجز مباشرة عبر الواتساب.",
+      };
     }
 
+    if (!password) {
+      return { success: false, error: "يرجى إدخال كلمة المرور." };
+    }
+
+    setIsLoading(true);
     try {
       const cleanEmail = emailOrPhone.includes("@")
-        ? emailOrPhone
+        ? emailOrPhone.trim().toLowerCase()
         : `${emailOrPhone.replace(/[^0-9]/g, "")}@alshawa-customer.sa`;
 
       const { data, error } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
-        password: password,
+        password,
       });
 
-      if (!error && data.user) {
-        setUser(data.user);
-        await fetchProfile(data.user.id, data.user.email || "");
-        closeAuthModal();
+      if (error || !data.user) {
         setIsLoading(false);
-        return { success: true };
+        return { success: false, error: error?.message || "بيانات الدخول غير صحيحة." };
       }
-    } catch (e) {
-      console.warn("Supabase signIn error fallback:", e);
+
+      setUser(data.user);
+      await fetchProfile(data.user.id, data.user.email || "");
+      closeAuthModal();
+      setIsLoading(false);
+      return { success: true };
+    } catch (e: any) {
+      setIsLoading(false);
+      return { success: false, error: e?.message || "تعذر تسجيل الدخول حالياً." };
     }
-
-    // Instant graceful fallback
-    const fallbackProfile: UserProfile = {
-      id: `usr-${Date.now()}`,
-      fullName: emailOrPhone.split("@")[0] || "المشترك أحمد",
-      email: emailOrPhone.includes("@") ? emailOrPhone : `${emailOrPhone}@user.sa`,
-      phone: emailOrPhone.replace(/[^0-9]/g, "") || "0554819203",
-      role: "customer",
-      city: "Jeddah",
-    };
-
-    setProfile(fallbackProfile);
-    setUser({ id: fallbackProfile.id, email: fallbackProfile.email });
-    localStorage.setItem("alshawa_auth_profile", JSON.stringify(fallbackProfile));
-    closeAuthModal();
-    setIsLoading(false);
-    return { success: true };
   };
 
-  const signUp = async (fullName: string, email: string, phone: string, password = "password123") => {
-    setIsLoading(true);
+  const signUp = async (fullName: string, email: string, phone: string, password?: string) => {
+    if (!isSupabaseConfigured) {
+      return {
+        success: false,
+        error: "خدمة إنشاء الحساب السحابي غير مفعّلة بعد. يمكنك الطلب والحجز مباشرة عبر الواتساب.",
+      };
+    }
 
+    if (!password || password.length < 8) {
+      return { success: false, error: "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل." };
+    }
+
+    setIsLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({
-        email: email,
-        password: password,
+        email: email.trim().toLowerCase(),
+        password,
         options: {
           data: {
-            full_name: fullName,
-            phone: phone,
+            full_name: fullName.trim(),
+            phone: phone.trim(),
           },
         },
       });
 
-      if (!error && data.user) {
-        await (supabase.from("profiles") as any).upsert({
-          id: data.user.id,
-          full_name: fullName,
-          email: email,
-          phone: phone,
-          role: "customer",
-        });
-
-        const newProf: UserProfile = {
-          id: data.user.id,
-          fullName: fullName,
-          email: email,
-          phone: phone,
-          role: "customer",
-        };
-        setProfile(newProf);
-        setUser(data.user);
-        localStorage.setItem("alshawa_auth_profile", JSON.stringify(newProf));
-        closeAuthModal();
+      if (error || !data.user) {
         setIsLoading(false);
-        return { success: true };
+        return { success: false, error: error?.message || "تعذر إنشاء الحساب حالياً." };
       }
-    } catch (e) {
-      console.warn("Supabase signUp fallback:", e);
-    }
 
-    // Client fallback profile
-    const newProf: UserProfile = {
-      id: `usr-${Date.now()}`,
-      fullName: fullName,
-      email: email,
-      phone: phone,
-      role: "customer",
-      city: "جدة",
-    };
-    setProfile(newProf);
-    setUser({ id: newProf.id, email: newProf.email });
-    localStorage.setItem("alshawa_auth_profile", JSON.stringify(newProf));
-    closeAuthModal();
-    setIsLoading(false);
-    return { success: true };
+      await (supabase.from("profiles") as any).upsert({
+        id: data.user.id,
+        full_name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        role: "customer",
+      });
+
+      const newProf: UserProfile = {
+        id: data.user.id,
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        role: "customer",
+      };
+      setProfile(newProf);
+      setUser(data.user);
+      localStorage.setItem("alshawa_auth_profile", JSON.stringify(newProf));
+      closeAuthModal();
+      setIsLoading(false);
+      return { success: true };
+    } catch (e: any) {
+      setIsLoading(false);
+      return { success: false, error: e?.message || "تعذر إنشاء الحساب حالياً." };
+    }
   };
 
   const signOut = async () => {

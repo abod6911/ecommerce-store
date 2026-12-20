@@ -115,10 +115,12 @@ export function computeVerifiedOrderTotal(params: {
 
   const normalizedCoupon = (params.couponCode || "").trim().toUpperCase();
   const discountRate = normalizedCoupon === "ALSHAWA10" || normalizedCoupon === "VIP10" ? 0.1 : 0;
-  const discount = subtotal * discountRate;
+  const discount = Math.round(subtotal * discountRate * 100) / 100;
+  const discountedSubtotal = Math.max(0, subtotal - discount);
 
-  const vatAmount = Math.round(subtotal * 0.15 * 100) / 100;
-  const totalSar = Math.max(0, Math.round((subtotal - discount + shippingCost) * 100) / 100);
+  // Prices shown across the store are VAT-inclusive (15% Saudi VAT)
+  const vatAmount = Math.round(((discountedSubtotal * 15) / 115) * 100) / 100;
+  const totalSar = Math.max(0, Math.round((discountedSubtotal + shippingCost) * 100) / 100);
 
   return { subtotal, shippingCost, vatAmount, totalSar };
 }

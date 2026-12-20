@@ -3,15 +3,19 @@
 import React, { useState } from "react";
 import { MessageCircle, X, Send, Sparkles, CheckCheck } from "lucide-react";
 import { INSTRUCTOR_INFO } from "@/data/mockData";
+import { useSiteContent } from "@/context/SiteContentContext";
 
 export default function WhatsAppButton() {
+  const { content } = useSiteContent();
+  const whatsappNumber = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
+  const phoneDisplay = content.hero.phone || INSTRUCTOR_INFO.phone;
   const [isOpen, setIsOpen] = useState(false);
   const [customMsg, setCustomMsg] = useState("");
 
   const handleSendWhatsApp = (text?: string) => {
     const message = text || customMsg || "مرحباً، أود الاستفسار بخصوص البرامج التدريبية والاستشارات التسويقية مع المستشار أحمد الشوا.";
-    const url = `https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}?text=${encodeURIComponent(message)}`;
-    window.open(url, "_blank");
+    const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
     setIsOpen(false);
   };
 
@@ -27,7 +31,7 @@ export default function WhatsAppButton() {
                 <div className="w-10 h-10 rounded-full bg-brand-amber-400/20 border border-brand-amber-400/50 flex items-center justify-center font-alexandria font-black text-brand-amber-300 text-sm">
                   أ.ش
                 </div>
-                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-brand-dark-900" />
+                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-brand-emerald-400 border-2 border-brand-dark-900" />
               </div>
               <div className="text-right">
                 <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
@@ -50,9 +54,9 @@ export default function WhatsAppButton() {
           {/* Body */}
           <div className="p-4 space-y-3 bg-brand-dark-950/90 text-xs text-right">
             <div className="bg-brand-dark-850 border border-white/10 p-3.5 rounded-xl text-slate-200 leading-relaxed shadow-sm">
-              <p className="font-semibold text-brand-amber-300 mb-1">أهلاً بك! "التسويق أساس نجاح أي مشروع" 👋</p>
-              <p>كيف يمكننا خدمتك اليوم؟ تواصل معنا مباشرة عبر الواتساب للرد الفوري على استفساراتك.</p>
-              <span className="block text-[10px] text-slate-400 mt-2 text-left flex items-center justify-end gap-1">
+              <p className="font-semibold text-brand-amber-300 mb-1">أهلاً بك، &quot;التسويق أساس نجاح أي مشروع&quot;</p>
+              <p>كيف يمكننا خدمتك اليوم؟ تواصل معنا مباشرة عبر الواتساب للرد على استفساراتك.</p>
+              <span className="text-[10px] text-slate-400 mt-2 text-left flex items-center justify-end gap-1">
                 الآن <CheckCheck className="w-3.5 h-3.5 text-brand-emerald-400" />
               </span>
             </div>
@@ -63,19 +67,19 @@ export default function WhatsAppButton() {
                 onClick={() => handleSendWhatsApp("مرحباً، أود الاستفسار عن حجز جلسة استشارية حضورية في جدة مع المستشار أحمد الشوا.")}
                 className="w-full text-right p-2.5 rounded-lg bg-white/5 hover:bg-brand-emerald-500/15 text-slate-300 hover:text-brand-emerald-200 border border-white/10 text-xs transition-colors"
               >
-                📍 حجز جلسة استشارية حضورية في جدة
+                حجز جلسة استشارية حضورية في جدة
               </button>
               <button
                 onClick={() => handleSendWhatsApp("مرحباً، أود الاستفسار عن حجز جلسة استشارية أونلاين عبر Zoom.")}
                 className="w-full text-right p-2.5 rounded-lg bg-white/5 hover:bg-brand-emerald-500/15 text-slate-300 hover:text-brand-emerald-200 border border-white/10 text-xs transition-colors"
               >
-                💻 حجز استشارة استراتيجية أونلاين عن بُعد
+                حجز استشارة أونلاين عن بُعد
               </button>
               <button
-                onClick={() => handleSendWhatsApp("مرحباً، أود طلب نسخة من كتاب استراتيجيات التسويق الرقمي مع التوصيل لجدة.")}
+                onClick={() => handleSendWhatsApp("مرحباً، أود طلب نسخة من كتاب استراتيجيات التسويق الرقمي مع التوصيل.")}
                 className="w-full text-right p-2.5 rounded-lg bg-white/5 hover:bg-brand-emerald-500/15 text-slate-300 hover:text-brand-emerald-200 border border-white/10 text-xs transition-colors"
               >
-                📚 طلب كتاب استراتيجيات التسويق الرقمي
+                طلب كتاب استراتيجيات التسويق الرقمي
               </button>
             </div>
 
@@ -104,12 +108,11 @@ export default function WhatsAppButton() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-label="تواصل عبر الواتساب"
-        className="relative group flex items-center gap-3 px-5 py-3.5 rounded-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white shadow-2xl hover:shadow-emerald-glow active:scale-95 transition-all duration-300 border border-emerald-300/30"
+        className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-brand-emerald-700 hover:bg-brand-emerald-600 text-white shadow-lg border border-brand-emerald-400/30 transition-colors"
       >
-        <span className="absolute -inset-1 rounded-full bg-emerald-500 opacity-30 group-hover:opacity-70 blur animate-pulse" />
-        <MessageCircle className="w-6 h-6 shrink-0 relative z-10" />
-        <span className="hidden sm:inline font-bold text-xs relative z-10">
-          واتساب المستشار (+966555583379)
+        <MessageCircle className="w-5 h-5 shrink-0" />
+        <span className="hidden sm:inline font-semibold text-xs">
+          واتساب المستشار (<span dir="ltr">{phoneDisplay}</span>)
         </span>
       </button>
     </div>

@@ -7,36 +7,37 @@ import { useSiteContent } from "@/context/SiteContentContext";
 import StatsCounter from "@/components/animations/StatsCounter";
 import { getAssetPath } from "@/lib/utils";
 
-const HERO_OFFERINGS = [
-  {
-    title: "كتاب استراتيجيات التسويق",
-    meta: "نسخة مطبوعة — 50 ر.س",
-    href: "/#books",
-    icon: BookOpen,
-  },
-  {
-    title: "الاستشارات التنفيذية",
-    meta: "ساعتين بـ 800 ر.س (+200/ساعة)",
-    href: "/#booking",
-    icon: Calendar,
-  },
-  {
-    title: "الدورات التدريبية",
-    meta: "5 برامج تدريبية متخصصة",
-    href: "/#courses",
-    icon: GraduationCap,
-  },
-  {
-    title: "الخدمات التسويقية",
-    meta: "سوشل ميديا، إعلانات، كتب، عيادات",
-    href: "/#services",
-    icon: Briefcase,
-  },
-];
-
 export default function HeroSection() {
   const { content } = useSiteContent();
-  const { hero } = content;
+  const { hero, books, courses, consultationPricing } = content;
+  const primaryBookPrice = books[0]?.price ?? 50;
+
+  const heroOfferings = [
+    {
+      title: "كتاب استراتيجيات التسويق",
+      meta: `نسخة مطبوعة — ${primaryBookPrice} ر.س`,
+      href: "/#books",
+      icon: BookOpen,
+    },
+    {
+      title: "الاستشارات التنفيذية",
+      meta: `${consultationPricing.baseDurationLabel} بـ ${consultationPricing.basePrice} ر.س (+${consultationPricing.extraHourPrice}/ساعة)`,
+      href: "/#booking",
+      icon: Calendar,
+    },
+    {
+      title: "الدورات التدريبية",
+      meta: `${courses.length} برامج تدريبية متخصصة`,
+      href: "/#courses",
+      icon: GraduationCap,
+    },
+    {
+      title: "الخدمات التسويقية",
+      meta: "سوشل ميديا، إعلانات، كتب، عيادات",
+      href: "/#services",
+      icon: Briefcase,
+    },
+  ];
 
   return (
     <section className="relative pt-6 sm:pt-10 pb-10 sm:pb-12 overflow-hidden bg-brand-dark-950 font-ibm" dir="rtl">
@@ -74,13 +75,13 @@ export default function HeroSection() {
                 href="/#books"
                 className="px-8 py-3.5 rounded-xl bg-brand-dark-850 hover:bg-brand-dark-800 text-[#F5F2EB] border border-brand-emerald-500/25 hover:border-brand-amber-500/45 font-alexandria font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
-                <span>طلب الكتاب (50 ر.س)</span>
+                <span>طلب الكتاب ({primaryBookPrice} ر.س)</span>
               </Link>
             </div>
 
             {/* 2x2 Quick Offerings Matrix filling empty hero space purposefully */}
             <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {HERO_OFFERINGS.map((item) => {
+              {heroOfferings.map((item) => {
                 const Icon = item.icon;
                 return (
                   <Link
