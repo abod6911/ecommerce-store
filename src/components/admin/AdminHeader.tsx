@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { INSTRUCTOR_INFO } from "@/data/mockData";
 import { useAdmin } from "@/context/AdminContext";
+import { useSiteContent } from "@/context/SiteContentContext";
 
 interface AdminHeaderProps {
   title: string;
@@ -21,6 +22,8 @@ interface AdminHeaderProps {
 
 export default function AdminHeader({ title, subtitle, onToggleMobileSidebar }: AdminHeaderProps) {
   const { metrics } = useAdmin();
+  const { content } = useSiteContent();
+  const whatsappNumber = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
   const [timeStr, setTimeStr] = useState("");
 
   useEffect(() => {
@@ -40,7 +43,7 @@ export default function AdminHeader({ title, subtitle, onToggleMobileSidebar }: 
   }, []);
 
   const handleWhatsAppQuickSupport = () => {
-    window.open(`https://wa.me/${INSTRUCTOR_INFO.whatsappNumber}`, "_blank");
+    window.open(`https://wa.me/${whatsappNumber}`, "_blank", "noopener,noreferrer");
   };
 
   return (

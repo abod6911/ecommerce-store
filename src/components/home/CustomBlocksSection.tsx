@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Sparkles, ArrowUpLeft } from "lucide-react";
 import { useSiteContent } from "@/context/SiteContentContext";
+import { sanitizeSafeUrl } from "@/lib/security";
 
 export default function CustomBlocksSection() {
   const { content } = useSiteContent();
@@ -38,7 +39,7 @@ export default function CustomBlocksSection() {
               {block.ctaLabel && (
                 <div>
                   <Link
-                    href={block.ctaHref || "/#booking"}
+                    href={sanitizeSafeUrl(block.ctaHref, "/#booking")}
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-brand-amber-400 to-brand-amber-500 text-slate-950 font-bold text-xs sm:text-sm shadow-gold-glow hover:brightness-110 transition-all"
                   >
                     <span>{block.ctaLabel}</span>

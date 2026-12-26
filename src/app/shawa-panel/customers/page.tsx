@@ -1,1 +1,5 @@
-export { default } from "@/app/admin/customers/page";
+import AdminCustomersPageView from "@/components/admin/pages/AdminCustomersPageView";
+
+export default function ShawaPanelCustomersPage() {
+  return <AdminCustomersPageView />;
+}

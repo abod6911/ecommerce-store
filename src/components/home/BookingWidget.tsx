@@ -87,27 +87,27 @@ const SESSION_TYPES: SessionType[] = [
   }
 ];
 
-const INITIAL_DAYS = [
-  { dayName: "الخميس", dayNum: "27", monthName: "أغسطس", fullDate: "الخميس، 27 أغسطس 2026", isSoldOut: false },
-  { dayName: "الجمعة", dayNum: "28", monthName: "أغسطس", fullDate: "الجمعة، 28 أغسطس 2026", isSoldOut: false },
-  { dayName: "السبت", dayNum: "29", monthName: "أغسطس", fullDate: "السبت، 29 أغسطس 2026", isSoldOut: false },
-  { dayName: "الأحد", dayNum: "30", monthName: "أغسطس", fullDate: "الأحد، 30 أغسطس 2026", isSoldOut: true },
-  { dayName: "الإثنين", dayNum: "31", monthName: "أغسطس", fullDate: "الإثنين، 31 أغسطس 2026", isSoldOut: false },
-  { dayName: "الثلاثاء", dayNum: "1", monthName: "سبتمبر", fullDate: "الثلاثاء، 1 سبتمبر 2026", isSoldOut: false },
-  { dayName: "الأربعاء", dayNum: "2", monthName: "سبتمبر", fullDate: "الأربعاء، 2 سبتمبر 2026", isSoldOut: false },
-  { dayName: "الخميس", dayNum: "3", monthName: "سبتمبر", fullDate: "الخميس، 3 سبتمبر 2026", isSoldOut: false },
-];
-
 export default function BookingWidget() {
   const { content } = useSiteContent();
   const basePrice = content.consultationPricing.basePrice || BASE_CONSULTATION_PRICE;
   const extraHourPrice = content.consultationPricing.extraHourPrice || EXTRA_HOUR_PRICE;
   const durationText = content.consultationPricing.baseDurationLabel || "ساعتين";
+  const inPersonSlots =
+    content.consultationPricing.inPersonSlots && content.consultationPricing.inPersonSlots.length > 0
+      ? content.consultationPricing.inPersonSlots
+      : SESSION_TYPES[0].slots;
+  const onlineSlots =
+    content.consultationPricing.onlineSlots && content.consultationPricing.onlineSlots.length > 0
+      ? content.consultationPricing.onlineSlots
+      : SESSION_TYPES[1].slots;
+  const bookingEnabled = content.settings?.bookingEnabled !== false;
+  const whatsappNumber = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
   const dynamicSessions: SessionType[] = SESSION_TYPES.map((s) => ({
     ...s,
     price: basePrice,
     originalPrice: basePrice,
     durationLabel: `المدة: ${durationText}`,
+    slots: s.delivery === "IN_PERSON" ? inPersonSlots : onlineSlots,
     perks: [
       `مدة الجلسة الأساسية ${durationText} مقابل ${basePrice} ر.س`,
       `كل ساعة إضافية بعد ${durationText} بـ ${extraHourPrice} ر.س`,
@@ -119,7 +119,7 @@ export default function BookingWidget() {
   const selectedSession =
     dynamicSessions.find((s) => s.id === selectedSessionId) || dynamicSessions[0];
   const [selectedDateIdx, setSelectedDateIdx] = useState(0);
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState(SESSION_TYPES[0].slots[0]);
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState(inPersonSlots[0] || "11:00 ص");
   const [clientName, setClientName] = useState(user?.username || "");
   const [clientPhone, setClientPhone] = useState(user?.phone || "");
   const [clientEmail, setClientEmail] = useState(user?.email || "");
@@ -129,13 +129,9 @@ export default function BookingWidget() {
   const [isBooked, setIsBooked] = useState(false);
   const [createdBookingId, setCreatedBookingId] = useState<string>("");
   const [createdZoomUrl, setCreatedZoomUrl] = useState<string | undefined>(undefined);
-  const [daysList, setDaysList] = useState(
-    INITIAL_DAYS.map((d, i) => ({
-      ...d,
-      isSoldOut: false,
-      isoDate: new Date(Date.now() + (i + 1) * 86400000).toISOString().split("T")[0],
-    }))
-  );
+  const [daysList, setDaysList] = useState<
+    Array<{ dayName: string; dayNum: string; monthName: string; fullDate: string; isoDate: string; isSoldOut: boolean }>
+  >([]);
 
   // Sync with logged in user if changed
   useEffect(() => {
@@ -170,7 +166,14 @@ export default function BookingWidget() {
     }
   };
 
-  const currentActiveDay = daysList[selectedDateIdx] || daysList[0];
+  const currentActiveDay = daysList[selectedDateIdx] || daysList[0] || {
+    dayName: "",
+    dayNum: "",
+    monthName: "",
+    fullDate: "يتم تحديد الموعد عبر الواتساب",
+    isoDate: new Date().toISOString().split("T")[0],
+    isSoldOut: false,
+  };
   const totalPrice = basePrice;
 
   const formatNormalizedPhone = (raw: string) => {
@@ -284,7 +287,6 @@ export default function BookingWidget() {
     }
   };
 
-  const whatsappNumber = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
   const openWhatsAppConfirmation = () => {
     const msg = `مرحباً أستاذ أحمد، أود تأكيد حجز ${selectedSession.title} (${durationText}) ليوم ${currentActiveDay.fullDate} الساعة ${selectedTimeSlot}.\n\nالاسم: ${clientName.trim()}\nالجوال: ${formatNormalizedPhone(clientPhone)}\nالسعر الأساسي: ${formatSAR(totalPrice)}`;
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
@@ -310,7 +312,26 @@ export default function BookingWidget() {
         </div>
 
         {/* 2-Column Responsive Layout */}
-        {!isBooked ? (
+        {!bookingEnabled ? (
+          <div className="max-w-2xl mx-auto rounded-2xl bg-brand-dark-850 border border-brand-amber-500/30 p-8 text-center space-y-4">
+            <CalendarIcon className="w-10 h-10 text-brand-amber-400 mx-auto" />
+            <h3 className="font-alexandria font-bold text-lg text-[#F5F2EB]">
+              حجز الجلسات الاستشارية متوقف مؤقتاً
+            </h3>
+            <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+              نعمل حالياً على تحديث جدول المواعيد المتاحة. يمكنك التواصل معنا مباشرة عبر الواتساب لتنسيق موعد مناسب.
+            </p>
+            <a
+              href={`https://wa.me/${whatsappNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-alexandria font-bold text-xs sm:text-sm transition-colors"
+            >
+              <Send className="w-4 h-4" />
+              <span>تواصل عبر الواتساب</span>
+            </a>
+          </div>
+        ) : !isBooked ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Right Panel (7 Cols): 3-Step Selection Flow */}
             <div className="lg:col-span-7 space-y-6 text-right">

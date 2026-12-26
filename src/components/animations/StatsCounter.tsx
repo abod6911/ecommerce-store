@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, useInView, animate } from "framer-motion";
 import { Users, Award, ShieldCheck } from "lucide-react";
+import { useSiteContent } from "@/context/SiteContentContext";
 
 interface StatItemProps {
   label: string;
@@ -88,49 +89,33 @@ export function SingleCounter({
 }
 
 export default function StatsCounter() {
-  const stats = [
-    {
-      label: "متدرب ومستفيد",
-      sublabel: "في برامج التسويق والمبيعات",
-      value: 5000,
-      prefix: "+",
-      suffix: "",
-      decimals: 0,
-      icon: <Users className="w-5 h-5" />,
-    },
-    {
-      label: "عاماً من الخبرة العملية",
-      sublabel: "استشارات وتدريب في السوق السعودي",
-      value: 20,
-      prefix: "+",
-      suffix: "",
-      decimals: 0,
-      icon: <Award className="w-5 h-5" />,
-    },
-    {
-      label: "نسبة رضا العملاء",
-      sublabel: "تقييمات الجلسات والدورات التدريبية",
-      value: 98.7,
-      prefix: "",
-      suffix: "%",
-      decimals: 1,
-      icon: <ShieldCheck className="w-5 h-5" />,
-    },
+  const { content } = useSiteContent();
+  const iconPool = [
+    <Users key="u" className="w-5 h-5" />,
+    <Award key="a" className="w-5 h-5" />,
+    <ShieldCheck key="s" className="w-5 h-5" />,
   ];
 
+  const stats = content.stats && content.stats.length > 0 ? content.stats : [];
+  if (stats.length === 0) return null;
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+    <div
+      className={`grid grid-cols-1 gap-4 sm:gap-5 ${
+        stats.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"
+      }`}
+    >
       {stats.map((stat, idx) => (
         <SingleCounter
-          key={idx}
+          key={stat.id || idx}
           label={stat.label}
           sublabel={stat.sublabel}
-          value={stat.value}
-          prefix={stat.prefix}
-          suffix={stat.suffix}
-          decimals={stat.decimals}
+          value={Number(stat.value) || 0}
+          prefix={stat.prefix || ""}
+          suffix={stat.suffix || ""}
+          decimals={Number(stat.decimals) || 0}
           delay={idx * 0.1}
-          icon={stat.icon}
+          icon={iconPool[idx % iconPool.length]}
         />
       ))}
     </div>

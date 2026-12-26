@@ -315,7 +315,7 @@ export const COURSES_DATA: CourseItem[] = [
     price: 450,
     originalPrice: 450,
     thumbnail: "/images/course-digital-marketing.jpg",
-    trailerVideoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    trailerVideoUrl: "",
     level: "شامل لجميع المستويات",
     durationHours: 8,
     studentsCount: 1450,
@@ -340,7 +340,7 @@ export const COURSES_DATA: CourseItem[] = [
             title: "مدخل إلى مهارات البيع والتسويق الحديث",
             durationMinutes: 25,
             isFreePreview: true,
-            videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+            videoUrl: "",
             description: "التعرف على العلاقة التكاملية بين التسويق والمبيعات.",
             resources: []
           }
@@ -357,7 +357,7 @@ export const COURSES_DATA: CourseItem[] = [
     price: 400,
     originalPrice: 400,
     thumbnail: "/images/ahmed-alshawa-workshop.jpg",
-    trailerVideoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    trailerVideoUrl: "",
     level: "من المبتدئ إلى المحترف",
     durationHours: 6,
     studentsCount: 1820,
@@ -382,7 +382,7 @@ export const COURSES_DATA: CourseItem[] = [
             title: "كيف تبني حضوراً قوياً على منصات التواصل",
             durationMinutes: 22,
             isFreePreview: true,
-            videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+            videoUrl: "",
             description: "مقدمة شاملة في إدارة وتطوير حسابات التواصل الاجتماعي.",
             resources: []
           }
@@ -441,7 +441,7 @@ export const COURSES_DATA: CourseItem[] = [
     price: 650,
     originalPrice: 650,
     thumbnail: "/images/ahmed-alshawa-coaching.jpg",
-    trailerVideoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    trailerVideoUrl: "",
     level: "متقدم / تأهيلي",
     durationHours: 12,
     studentsCount: 740,
@@ -466,7 +466,7 @@ export const COURSES_DATA: CourseItem[] = [
             title: "مواصفات المدرب الناجح وكسر حاجز الرهبة",
             durationMinutes: 28,
             isFreePreview: true,
-            videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+            videoUrl: "",
             description: "خطوات عملية لإتقان فنون التدريب والإلقاء.",
             resources: []
           }
@@ -483,7 +483,7 @@ export const COURSES_DATA: CourseItem[] = [
     price: 350,
     originalPrice: 350,
     thumbnail: "/images/ahmed-alshawa-about.jpg",
-    trailerVideoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    trailerVideoUrl: "",
     level: "للباحثين والمؤلفين",
     durationHours: 5,
     studentsCount: 620,
@@ -508,7 +508,7 @@ export const COURSES_DATA: CourseItem[] = [
             title: "من الفكرة إلى خطة الكتاب المتكاملة",
             durationMinutes: 20,
             isFreePreview: true,
-            videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+            videoUrl: "",
             description: "كيف تبدأ رحلة تأليف كتابك العلمي بخطوات واضحة.",
             resources: []
           }
@@ -526,8 +526,8 @@ export const PODCAST_EPISODES: PodcastEpisode[] = [
     duration: "38:40",
     publishDate: "2026-08-20",
     description: "في هذه الحلقة يناقش المستشار أحمد الشوا لماذا يفشل 70% من أصحاب المتاجر في تحقيق أرباح مستدامة، وكيف تصحح بوصلة حملاتك التسويقية.",
-    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-    coverImage: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=600&q=80",
+    audioUrl: "",
+    coverImage: "/images/ahmed-alshawa-coaching.jpg",
     listensCount: 16500
   },
   {
@@ -537,8 +537,8 @@ export const PODCAST_EPISODES: PodcastEpisode[] = [
     duration: "42:15",
     publishDate: "2026-08-05",
     description: "حوار عملي حول سيكولوجية صناعة الفيديو القصير المقنع وتقنيات السرد القصصي (Storytelling) في التجارة الإلكترونية.",
-    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
-    coverImage: "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=600&q=80",
+    audioUrl: "",
+    coverImage: "/images/ahmed-alshawa-workshop.jpg",
     listensCount: 21800
   }
 ];
@@ -585,7 +585,7 @@ export const TESTIMONIALS_DATA: TestimonialItem[] = [
     role: "مؤسس علامة تجارية في قطاع الأزياء",
     company: "جدة",
     city: "جدة",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+    avatar: "/images/logo.jpg",
     rating: 5,
     content: "جلستي الاستشارية الحضورية مع الأستاذ أحمد الشوا بجدة غيرت مجرى حملاتنا الإعلانية. رفعنا العائد على الإنفاق ROAS من 2x إلى 5.4x خلال شهر واحد فقط بتطبيق قواعده.",
     productTitle: "جلسة استشارية حضورية بجدة",
@@ -597,7 +597,7 @@ export const TESTIMONIALS_DATA: TestimonialItem[] = [
     role: "مديرة تسويق ومؤسس متجر إلكتروني",
     company: "الرياض",
     city: "الرياض",
-    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
+    avatar: "/images/logo.jpg",
     rating: 5,
     content: "كتاب استراتيجيات التسويق الرقمي مرجع يومي لفريق العمل لدينا. محتوى عملي واقعي ومكتوب خصيصاً ليناسب السوق السعودي بدون حشو أو تنظير فارغ.",
     productTitle: "كتاب استراتيجيات التسويق الرقمي",
@@ -609,7 +609,7 @@ export const TESTIMONIALS_DATA: TestimonialItem[] = [
     role: "شريك تنفيذي ومستثمر",
     company: "الخبر",
     city: "المنطقة الشرقية",
-    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
+    avatar: "/images/logo.jpg",
     rating: 5,
     content: "الماستر كلاس والتدريب المعتمد مع المستشار أحمد الشوا كان استثماراً في محله. احترافية عالية جداً ونظام منصة مشفر وسلس للغاية.",
     productTitle: "ماستر كلاس التسويق الرقمي وهندسة النمو",

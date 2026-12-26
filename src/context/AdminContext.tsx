@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   AdminOrder,
@@ -10,8 +10,15 @@ import {
   ADMIN_INITIAL_CONSULTATIONS,
   ADMIN_INITIAL_CUSTOMERS,
 } from "@/data/adminMockData";
-
-import { constantTimeEqual } from "@/lib/security";
+import {
+  constantTimeEqual,
+  escapeCsvCell,
+  generateRandomSaltHex,
+  pbkdf2Hex,
+  safeStorageGet,
+  safeStorageRemove,
+  safeStorageSet,
+} from "@/lib/security";
 
 interface AdminContextType {
   orders: AdminOrder[];
@@ -19,7 +26,12 @@ interface AdminContextType {
   customers: AdminCustomer[];
   isCloudConnected: boolean;
   isAdminAuthenticated: boolean;
-  authenticateAdmin: (pin: string) => Promise<boolean>;
+  usingDefaultPassphrase: boolean;
+  authenticateAdmin: (passphrase: string) => Promise<boolean>;
+  changeLocalPassphrase: (
+    currentPass: string,
+    nextPass: string
+  ) => Promise<{ success: boolean; error?: string }>;
   logoutAdmin: () => void;
   addOrder: (order: Omit<AdminOrder, "id" | "createdAt">) => void;
   deleteOrder: (orderId: string) => void;
@@ -52,41 +64,56 @@ interface AdminContextType {
 
 const AdminContext = createContext<AdminContextType | undefined>(undefined);
 
-const ADMIN_STORAGE_KEY = "ahmed_alshawa_admin_auth";
-const ADMIN_LOCKOUT_KEY = "ahmed_alshawa_admin_lockout";
-const ADMIN_PIN_SALT = "alshawa_salt_2026:";
-// Salted SHA-256 hash — plaintext PIN is never stored in the client bundle
-const ADMIN_PIN_HASH = "c6a54165b44c738995cdc02d154215550ec99c219bdfa556f10c5d6aa819199e";
+const ADMIN_LOCKOUT_KEY = "ahmed_alshawa_admin_lockout_v2";
+const CUSTOM_PASS_KEY = "ahmed_alshawa_panel_pass_v2";
+const IDLE_LOCK_MS = 30 * 60 * 1000; // Auto-lock after 30 minutes of inactivity
 
-async function sha256Hex(input: string): Promise<string> {
-  const data = new TextEncoder().encode(input);
-  const hashBuf = await window.crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(hashBuf))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+// PBKDF2-SHA256 (120,000 iterations) default preview passphrase verifier (never stored in plaintext)
+const DEFAULT_PBKDF2_SALT = "alshawa_pbkdf2_2026_v2";
+const DEFAULT_PBKDF2_HASH = "c3cec609a53ff306d6e3f2eee9f689b1be2f53b8c619380fbf7c3ffa7f5cc047";
+
+interface StoredPassVerifier {
+  salt: string;
+  hash: string;
+  iterations: number;
 }
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [orders, setOrders] = useState<AdminOrder[]>(ADMIN_INITIAL_ORDERS);
   const [consultations, setConsultations] = useState<AdminConsultation[]>(ADMIN_INITIAL_CONSULTATIONS);
-  const [customers, setCustomers] = useState<AdminCustomer[]>(ADMIN_INITIAL_CUSTOMERS);
+  const [customers] = useState<AdminCustomer[]>(ADMIN_INITIAL_CUSTOMERS);
+  // In-memory only: never auto-unlock from a raw boolean in sessionStorage/localStorage
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [usingDefaultPassphrase, setUsingDefaultPassphrase] = useState(true);
 
+  const logoutAdmin = useCallback(() => {
+    setIsAdminAuthenticated(false);
+  }, []);
+
+  // Load orders/consultations and check custom passphrase presence
   useEffect(() => {
     const loadFromStorage = () => {
-      try {
-        const savedAuth = sessionStorage.getItem(ADMIN_STORAGE_KEY);
-        if (savedAuth === "true") {
-          setIsAdminAuthenticated(true);
-        }
-        const savedOrders = localStorage.getItem("ahmed_admin_orders");
-        if (savedOrders) setOrders(JSON.parse(savedOrders));
+      if (typeof window === "undefined") return;
+      const savedOrders = safeStorageGet<AdminOrder[] | null>(
+        window.localStorage,
+        "ahmed_admin_orders",
+        null
+      );
+      if (Array.isArray(savedOrders)) setOrders(savedOrders);
 
-        const savedConsultations = localStorage.getItem("ahmed_admin_consultations");
-        if (savedConsultations) setConsultations(JSON.parse(savedConsultations));
-      } catch (e) {
-        console.warn("Admin storage load:", e);
-      }
+      const savedConsultations = safeStorageGet<AdminConsultation[] | null>(
+        window.localStorage,
+        "ahmed_admin_consultations",
+        null
+      );
+      if (Array.isArray(savedConsultations)) setConsultations(savedConsultations);
+
+      const customPass = safeStorageGet<StoredPassVerifier | null>(
+        window.localStorage,
+        CUSTOM_PASS_KEY,
+        null
+      );
+      setUsingDefaultPassphrase(!(customPass && customPass.salt && customPass.hash));
     };
 
     const loadFromCloud = async () => {
@@ -124,9 +151,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
             createdAt: o.created_at,
           }));
           setOrders(mapped);
-          try {
-            localStorage.setItem("ahmed_admin_orders", JSON.stringify(mapped));
-          } catch {}
+          safeStorageSet(window.localStorage, "ahmed_admin_orders", mapped);
         }
 
         if (Array.isArray(remoteBookings) && remoteBookings.length > 0) {
@@ -156,9 +181,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
             createdAt: b.created_at,
           }));
           setConsultations(mappedBookings);
-          try {
-            localStorage.setItem("ahmed_admin_consultations", JSON.stringify(mappedBookings));
-          } catch {}
+          safeStorageSet(window.localStorage, "ahmed_admin_consultations", mappedBookings);
         }
       } catch (err) {
         console.warn("Cloud admin sync skipped:", err);
@@ -175,42 +198,106 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const authenticateAdmin = async (pin: string): Promise<boolean> => {
-    try {
-      const lockRaw = localStorage.getItem(ADMIN_LOCKOUT_KEY) || sessionStorage.getItem(ADMIN_LOCKOUT_KEY);
-      if (lockRaw) {
-        const lockState = JSON.parse(lockRaw) as { count: number; lockedUntil: number };
-        if (lockState.lockedUntil && Date.now() < lockState.lockedUntil) {
-          return false;
-        }
-      }
-    } catch {}
+  // Auto-lock after 30 minutes of inactivity when unlocked locally
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    let timeoutId: ReturnType<typeof setTimeout>;
+    const resetTimer = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        setIsAdminAuthenticated(false);
+      }, IDLE_LOCK_MS);
+    };
 
-    const candidateHash = await sha256Hex(`${ADMIN_PIN_SALT}${pin.trim()}`);
-    if (constantTimeEqual(candidateHash, ADMIN_PIN_HASH)) {
+    const events = ["pointerdown", "keydown", "scroll", "mousemove"];
+    resetTimer();
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+
+    return () => {
+      clearTimeout(timeoutId);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [isAdminAuthenticated]);
+
+  const verifyLocalPassphrase = async (candidate: string): Promise<boolean> => {
+    const customPass = safeStorageGet<StoredPassVerifier | null>(
+      window.localStorage,
+      CUSTOM_PASS_KEY,
+      null
+    );
+    const activeSalt = customPass?.salt || DEFAULT_PBKDF2_SALT;
+    const activeHash = customPass?.hash || DEFAULT_PBKDF2_HASH;
+    const iterations = customPass?.iterations || 120000;
+
+    const derived = await pbkdf2Hex(candidate, activeSalt, iterations);
+    return constantTimeEqual(derived, activeHash);
+  };
+
+  const authenticateAdmin = async (passphrase: string): Promise<boolean> => {
+    // In production cloud mode, client-side passphrase bypass is completely disabled
+    if (isSupabaseConfigured) {
+      return false;
+    }
+
+    const lockState = safeStorageGet<{ count: number; lockedUntil: number }>(
+      window.localStorage,
+      ADMIN_LOCKOUT_KEY,
+      { count: 0, lockedUntil: 0 }
+    );
+    if (lockState.lockedUntil && Date.now() < lockState.lockedUntil) {
+      return false;
+    }
+
+    const isValid = await verifyLocalPassphrase(passphrase.trim());
+    if (isValid) {
       setIsAdminAuthenticated(true);
-      sessionStorage.setItem(ADMIN_STORAGE_KEY, "true");
-      localStorage.removeItem(ADMIN_LOCKOUT_KEY);
-      sessionStorage.removeItem(ADMIN_LOCKOUT_KEY);
+      safeStorageRemove(window.localStorage, ADMIN_LOCKOUT_KEY);
       return true;
     }
 
-    try {
-      const lockRaw = localStorage.getItem(ADMIN_LOCKOUT_KEY) || sessionStorage.getItem(ADMIN_LOCKOUT_KEY);
-      const prev = lockRaw ? JSON.parse(lockRaw) : { count: 0, lockedUntil: 0 };
-      const nextCount = (prev.count || 0) + 1;
-      const lockedUntil = nextCount >= 3 ? Date.now() + 15 * 60 * 1000 : 0;
-      const payload = JSON.stringify({ count: nextCount, lockedUntil });
-      localStorage.setItem(ADMIN_LOCKOUT_KEY, payload);
-      sessionStorage.setItem(ADMIN_LOCKOUT_KEY, payload);
-    } catch {}
-
+    const nextCount = (lockState.count || 0) + 1;
+    const lockedUntil = nextCount >= 3 ? Date.now() + 15 * 60 * 1000 : 0;
+    safeStorageSet(window.localStorage, ADMIN_LOCKOUT_KEY, { count: nextCount, lockedUntil });
     return false;
   };
 
-  const logoutAdmin = () => {
-    setIsAdminAuthenticated(false);
-    sessionStorage.removeItem(ADMIN_STORAGE_KEY);
+  const changeLocalPassphrase = async (
+    currentPass: string,
+    nextPass: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (isSupabaseConfigured) {
+      return {
+        success: false,
+        error: "في وضع السحابة (Supabase)، يتم تغيير كلمة المرور من إعدادات الحساب السحابي.",
+      };
+    }
+
+    const trimmedCurrent = currentPass.trim();
+    const trimmedNext = nextPass.trim();
+
+    if (trimmedNext.length < 8) {
+      return { success: false, error: "يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل." };
+    }
+
+    const ok = await verifyLocalPassphrase(trimmedCurrent);
+    if (!ok) {
+      return { success: false, error: "كلمة المرور الحالية غير صحيحة." };
+    }
+
+    const newSalt = generateRandomSaltHex(16);
+    const newHash = await pbkdf2Hex(trimmedNext, newSalt, 120000);
+    const saved = safeStorageSet(window.localStorage, CUSTOM_PASS_KEY, {
+      salt: newSalt,
+      hash: newHash,
+      iterations: 120000,
+    });
+
+    if (!saved) {
+      return { success: false, error: "تعذر حفظ كلمة المرور في المتصفح." };
+    }
+
+    setUsingDefaultPassphrase(false);
+    return { success: true };
   };
 
   const addOrder = (order: Omit<AdminOrder, "id" | "createdAt">) => {
@@ -221,9 +308,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     };
     setOrders((prev) => {
       const updated = [newOrder, ...prev];
-      try {
-        localStorage.setItem("ahmed_admin_orders", JSON.stringify(updated));
-      } catch {}
+      safeStorageSet(window.localStorage, "ahmed_admin_orders", updated);
       return updated;
     });
   };
@@ -231,9 +316,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const deleteOrder = (orderId: string) => {
     setOrders((prev) => {
       const updated = prev.filter((o) => o.id !== orderId);
-      try {
-        localStorage.setItem("ahmed_admin_orders", JSON.stringify(updated));
-      } catch {}
+      safeStorageSet(window.localStorage, "ahmed_admin_orders", updated);
       return updated;
     });
     if (isSupabaseConfigured) {
@@ -261,9 +344,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         }
         return o;
       });
-      try {
-        localStorage.setItem("ahmed_admin_orders", JSON.stringify(updated));
-      } catch {}
+      safeStorageSet(window.localStorage, "ahmed_admin_orders", updated);
       return updated;
     });
     if (isSupabaseConfigured) {
@@ -296,9 +377,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         }
         return c;
       });
-      try {
-        localStorage.setItem("ahmed_admin_consultations", JSON.stringify(updated));
-      } catch {}
+      safeStorageSet(window.localStorage, "ahmed_admin_consultations", updated);
       return updated;
     });
     if (isSupabaseConfigured) {
@@ -315,9 +394,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const deleteConsultation = (consultationId: string) => {
     setConsultations((prev) => {
       const updated = prev.filter((c) => c.id !== consultationId);
-      try {
-        localStorage.setItem("ahmed_admin_consultations", JSON.stringify(updated));
-      } catch {}
+      safeStorageSet(window.localStorage, "ahmed_admin_consultations", updated);
       return updated;
     });
     if (isSupabaseConfigured) {
@@ -326,7 +403,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   const exportBackupJson = () => {
-    const payload = JSON.stringify({ orders, consultations, exportedAt: new Date().toISOString() }, null, 2);
+    const payload = JSON.stringify(
+      { orders, consultations, exportedAt: new Date().toISOString() },
+      null,
+      2
+    );
     const blob = new Blob([payload], { type: "application/json;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -343,11 +424,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       const parsed = JSON.parse(rawJson);
       if (Array.isArray(parsed.orders)) {
         setOrders(parsed.orders);
-        localStorage.setItem("ahmed_admin_orders", JSON.stringify(parsed.orders));
+        safeStorageSet(window.localStorage, "ahmed_admin_orders", parsed.orders);
       }
       if (Array.isArray(parsed.consultations)) {
         setConsultations(parsed.consultations);
-        localStorage.setItem("ahmed_admin_consultations", JSON.stringify(parsed.consultations));
+        safeStorageSet(window.localStorage, "ahmed_admin_consultations", parsed.consultations);
       }
       return { success: true };
     } catch {
@@ -357,8 +438,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const exportToCsv = (type: "orders" | "consultations" | "customers") => {
     let headers: string[] = [];
-    let rows: string[][] = [];
-    let filename = `ahmed-alshawa-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+    let rows: unknown[][] = [];
+    const filename = `ahmed-alshawa-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
 
     if (type === "orders") {
       headers = ["OrderNumber", "CustomerName", "Phone", "City", "BookTitle", "Quantity", "TotalSAR", "PaymentMethod", "ShippingStatus", "Courier", "TrackingCode"];
@@ -367,9 +448,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         o.customerName,
         o.customerPhone,
         o.shippingCity,
-        `"${o.bookTitle}"`,
-        String(o.quantity),
-        String(o.totalPrice),
+        o.bookTitle,
+        o.quantity,
+        o.totalPrice,
         o.paymentMethod,
         o.shippingStatus,
         o.courierName,
@@ -381,28 +462,30 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         c.clientName,
         c.clientPhone,
         c.clientEmail,
-        `"${c.sessionType}"`,
-        `"${c.date}"`,
+        c.sessionType,
+        c.date,
         c.timeSlot,
-        String(c.price),
+        c.price,
         c.status,
-        `"${c.intakeAnswers?.businessField || ""}"`,
+        c.intakeAnswers?.businessField || "",
       ]);
     } else {
       headers = ["Name", "Phone", "Email", "City", "Tag", "TotalSpentSAR", "OrdersCount", "EnrolledCourses"];
-      rows = customers.map((c) => [
+      rows = effectiveCustomers.map((c) => [
         c.name,
         c.phone,
         c.email,
         c.city,
         c.tag,
-        String(c.totalSpent),
-        String(c.totalOrdersCount),
-        String(c.enrolledCoursesCount),
+        c.totalSpent,
+        c.totalOrdersCount,
+        c.enrolledCoursesCount,
       ]);
     }
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csvContent =
+      "\uFEFF" +
+      [headers.map(escapeCsvCell).join(","), ...rows.map((r) => r.map(escapeCsvCell).join(","))].join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -411,6 +494,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const derivedCustomers: AdminCustomer[] = React.useMemo(() => {
@@ -468,12 +552,13 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const effectiveCustomers = customers.length > 0 ? customers : derivedCustomers;
 
-  // Aggregated KPIs (real data only, no dummy offsets)
   const totalRevenue =
     orders.reduce((sum, o) => sum + o.totalPrice, 0) +
     consultations.reduce((sum, c) => sum + c.price, 0);
 
-  const pendingDeliveryCount = orders.filter((o) => o.shippingStatus !== "DELIVERED" && o.shippingStatus !== "CANCELLED").length;
+  const pendingDeliveryCount = orders.filter(
+    (o) => o.shippingStatus !== "DELIVERED" && o.shippingStatus !== "CANCELLED"
+  ).length;
   const upcomingConsultationsCount = consultations.filter((c) => c.status === "UPCOMING").length;
 
   const metrics = {
@@ -493,7 +578,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         customers: effectiveCustomers,
         isCloudConnected: isSupabaseConfigured,
         isAdminAuthenticated,
+        usingDefaultPassphrase,
         authenticateAdmin,
+        changeLocalPassphrase,
         logoutAdmin,
         addOrder,
         deleteOrder,

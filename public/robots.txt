@@ -1,7 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /admin/
-Disallow: /shawa-panel/
-Disallow: /account/
-Disallow: /dashboard/
 Disallow: /checkout/

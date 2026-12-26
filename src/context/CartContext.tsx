@@ -38,6 +38,12 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+function clampCartQty(qty: unknown): number {
+  const num = Math.floor(Number(qty));
+  if (!Number.isFinite(num) || num < 1) return 1;
+  return Math.min(50, num);
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -50,7 +56,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = localStorage.getItem("alshawa_cart_v1");
       if (saved) {
-        setItems(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setItems(
+            parsed
+              .filter((i: any) => i && typeof i.id === "string" && Number(i.price) >= 0)
+              .map((i: any) => ({ ...i, quantity: clampCartQty(i.quantity) }))
+          );
+        }
       }
       const savedCity = localStorage.getItem("alshawa_city_v1");
       if (savedCity && SAUDI_CITIES.some((c) => c.name === savedCity)) {
@@ -79,14 +92,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const itemCount = items.reduce((acc, item) => acc + item.quantity, 0);
 
   const addItem = (item: Omit<CartItem, "quantity">, quantity = 1) => {
+    const safeAdd = clampCartQty(quantity);
     setItems((prev) => {
       const existing = prev.find((i) => i.id === item.id);
       if (existing) {
         return prev.map((i) =>
-          i.id === item.id ? { ...i, quantity: i.quantity + quantity } : i
+          i.id === item.id
+            ? { ...i, quantity: clampCartQty(i.quantity + safeAdd) }
+            : i
         );
       }
-      return [...prev, { ...item, quantity }];
+      return [...prev, { ...item, quantity: safeAdd }];
     });
     setIsCartOpen(true);
   };
@@ -96,12 +112,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateQuantity = (id: string, delta: number) => {
+    const safeDelta = Math.trunc(Number(delta) || 0);
     setItems((prev) =>
       prev
         .map((i) => {
           if (i.id === id) {
-            const newQty = i.quantity + delta;
-            return newQty > 0 ? { ...i, quantity: newQty } : null;
+            const newQty = i.quantity + safeDelta;
+            return newQty > 0 ? { ...i, quantity: Math.min(50, newQty) } : null;
           }
           return i;
         })

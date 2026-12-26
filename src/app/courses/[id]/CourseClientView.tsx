@@ -43,7 +43,7 @@ export default function CourseClientView({ initialCourseId }: { initialCourseId?
       title: "مقدمة البرنامج وقواعد الانطلاق",
       durationMinutes: 15,
       isFreePreview: true,
-      videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+      videoUrl: "",
       description: "شرح شامل لأهداف الدورة وكيفية الاستفادة القصوى من الأدوات والنماذج المرفقة.",
       resources: []
     }

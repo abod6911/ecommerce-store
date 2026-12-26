@@ -33,33 +33,6 @@ interface SupabaseAuthContextType {
 
 const SupabaseAuthContext = createContext<SupabaseAuthContextType | undefined>(undefined);
 
-const DEMO_SUPER_ADMIN_PROFILE: UserProfile = {
-  id: "usr-admin-shawa",
-  fullName: "أحمد الشوا (مالك المنصة)",
-  email: "admin@ahmedalshawa.com",
-  phone: "0555583379",
-  role: "super_admin",
-  city: "جدة",
-};
-
-const DEMO_ADMIN_PROFILE: UserProfile = {
-  id: "usr-admin-manager-1",
-  fullName: "م. فهد السلمي",
-  email: "manager@alshawa.com",
-  phone: "0554819203",
-  role: "admin",
-  city: "جدة",
-};
-
-const DEMO_CUSTOMER_PROFILE: UserProfile = {
-  id: "usr-vip-saleh",
-  fullName: "صالح العتيبي",
-  email: "saleh.otaibi@gmail.com",
-  phone: "0554819203",
-  role: "vip_client",
-  city: "الرياض",
-};
-
 export function SupabaseAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);

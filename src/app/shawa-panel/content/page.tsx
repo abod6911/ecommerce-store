@@ -1,1 +1,5 @@
-export { default } from "@/app/admin/content/page";
+import AdminContentPageView from "@/components/admin/pages/AdminContentPageView";
+
+export default function ShawaPanelContentPage() {
+  return <AdminContentPageView />;
+}

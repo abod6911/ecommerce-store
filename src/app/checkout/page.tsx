@@ -19,6 +19,7 @@ import { useUserAuth } from "@/context/UserAuthContext";
 import { useSupabaseAuth } from "@/context/SupabaseAuthContext";
 import { useSiteContent } from "@/context/SiteContentContext";
 import { calculateCartSummary, formatSAR } from "@/lib/utils";
+import { generateSecureOrderNumber } from "@/lib/security";
 import { SAUDI_CITIES, JEDDAH_DISTRICTS, INSTRUCTOR_INFO } from "@/data/mockData";
 import { createBookOrder } from "@/app/actions/store-actions";
 import { PaymentMethod } from "@/lib/supabase/types";
@@ -98,7 +99,15 @@ export default function CheckoutPage() {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setFormError("");
+    if (content.settings?.sitePaused) {
+      setFormError(
+        content.settings.pauseBannerText ||
+          "استقبال الطلبات متوقف مؤقتاً. يمكنك التواصل معنا مباشرة عبر الواتساب."
+      );
+      return;
+    }
     if (items.length === 0) {
       setFormError("سلة الشراء فارغة. يرجى إضافة منتج واحد على الأقل.");
       return;
@@ -142,7 +151,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    const ordNum = res.orderNumber || `SHW-${Math.floor(1000 + Math.random() * 9000)}`;
+    const ordNum = res.orderNumber || generateSecureOrderNumber();
     const trkCode = res.trackingCode || `SHW-TRK-${Date.now().toString().slice(-6)}`;
     const nowIso = new Date().toISOString();
 

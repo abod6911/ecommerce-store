@@ -17,6 +17,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { formatSAR } from "@/lib/utils";
+import { MAX_IMPORT_JSON_BYTES } from "@/lib/security";
 import { useAdmin } from "@/context/AdminContext";
 import { AdminOrder } from "@/data/adminMockData";
 import { SAUDI_CITIES } from "@/data/mockData";
@@ -153,6 +154,16 @@ export default function OrdersTable() {
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".json")) {
+      showNotice("يُسمح فقط باستيراد ملفات JSON بصيغة .json.", "error");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_IMPORT_JSON_BYTES) {
+      showNotice("حجم الملف يتجاوز الحد الأقصى المسموح (1 ميجابايت).", "error");
+      e.target.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const res = importBackupJson(String(reader.result || ""));

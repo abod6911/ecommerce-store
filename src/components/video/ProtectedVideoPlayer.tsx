@@ -54,10 +54,10 @@ export default function ProtectedVideoPlayer({
   // Dynamic floating watermark position
   const [watermarkPos, setWatermarkPos] = useState({ top: 15, left: 20 });
   const [watermarkInfo, setWatermarkInfo] = useState({
-    userId: profile?.id || "ALSHAWA-VIP-88491",
-    userName: profile?.fullName || "مشترك معتمد",
-    userPhone: profile?.phone ? `+966 ${profile.phone}` : "+966 55 558 3379",
-    ipMasked: "188.54.***.***",
+    userId: profile?.id || "SESSION-PROTECTED",
+    userName: profile?.fullName || "مشترك المنصة",
+    userPhone: profile?.phone ? `+966 ${profile.phone}` : "",
+    ipMasked: "PROTECTED",
     timestamp: "12:00:00 م",
     sessionToken: "DRM-SESSION-ACTIVE",
   });
@@ -165,6 +165,31 @@ export default function ProtectedVideoPlayer({
     }
     setShowSettings(false);
   };
+
+  if (!videoUrl || !videoUrl.trim()) {
+    return (
+      <div
+        className="relative aspect-video w-full rounded-2xl overflow-hidden bg-gradient-to-br from-brand-dark-950 via-brand-dark-900 to-brand-emerald-950 border border-brand-emerald-500/25 flex flex-col items-center justify-center text-center p-6 sm:p-10 space-y-4 font-ibm"
+        dir="rtl"
+      >
+        <div className="w-14 h-14 rounded-2xl bg-brand-emerald-950 border border-brand-amber-500/35 flex items-center justify-center text-brand-amber-400">
+          <Lock className="w-6 h-6" />
+        </div>
+        <div className="space-y-2 max-w-md">
+          <h3 className="font-alexandria font-bold text-base sm:text-lg text-[#F5F2EB]">
+            {title}
+          </h3>
+          <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+            المحتوى المرئي لهذه المحاضرة متاح للمشتركين — للتسجيل أو طلب الوصول تواصل معنا عبر الواتساب.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-semibold text-brand-emerald-300">
+          <Shield className="w-3.5 h-3.5 text-brand-amber-400" />
+          <span>محتوى محمي بحقوق النشر</span>
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div

@@ -16,7 +16,9 @@ import { getAssetPath } from "@/lib/utils";
 
 export default function AboutSection() {
   const { content } = useSiteContent();
-  const { hero } = content;
+  const { hero, settings } = content;
+  const aboutImage = settings?.aboutImage || "/images/ahmed-alshawa-about.jpg";
+  const brandName = settings?.brandName || "أحمد الشوا";
 
   return (
     <section
@@ -37,8 +39,8 @@ export default function AboutSection() {
 
               <div className="relative aspect-[4/4.6] rounded-xl overflow-hidden bg-brand-dark-950">
                 <img
-                  src={getAssetPath("/images/ahmed-alshawa-about.jpg")}
-                  alt="أحمد الشوا"
+                  src={getAssetPath(aboutImage)}
+                  alt={brandName}
                   className="w-full h-full object-cover object-top"
                   loading="lazy"
                   decoding="async"

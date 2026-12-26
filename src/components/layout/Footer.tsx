@@ -19,9 +19,17 @@ import {
 import { INSTRUCTOR_INFO } from "@/data/mockData";
 import { useSiteContent } from "@/context/SiteContentContext";
 import { getAssetPath } from "@/lib/utils";
+import { sanitizeSafeUrl } from "@/lib/security";
 
 export default function Footer() {
   const { content } = useSiteContent();
+  const brandName = content.settings?.brandName || "أحمد الشوا";
+  const brandTitle = content.settings?.brandTitle || INSTRUCTOR_INFO.title;
+  const workingHours = content.settings?.workingHours || "متاح للمواعيد والاستشارات: السبت - الخميس";
+  const footerDescription =
+    content.settings?.footerDescription ||
+    "منصة استشارية وتدريبية متخصصة في التسويق الرقمي وتطوير المبيعات وبناء المشاريع في السوق السعودي.";
+  const socials = content.socials || INSTRUCTOR_INFO.socials;
   const contactPhone = content.hero.phone || INSTRUCTOR_INFO.phone;
   const contactPhoneRaw = contactPhone.replace(/\s+/g, "");
   const contactEmail = content.hero.email || INSTRUCTOR_INFO.email;
@@ -29,6 +37,19 @@ export default function Footer() {
   const contactWhatsapp = content.hero.whatsappNumber || INSTRUCTOR_INFO.whatsappNumber;
   const accreditation = content.hero.accreditation || INSTRUCTOR_INFO.accreditation;
   const slogan = content.hero.slogan || INSTRUCTOR_INFO.slogan;
+  const copyrightYear = Math.max(2026, new Date().getFullYear());
+
+  const socialLinks = [
+    { key: "instagram", label: "إنستغرام", href: socials.instagram, style: "bg-white/5 hover:bg-brand-emerald-500/20 text-slate-300 hover:text-brand-emerald-300 border-white/10" },
+    { key: "threads", label: "ثريدز", href: socials.threads, style: "bg-white/5 hover:bg-brand-emerald-500/20 text-slate-300 hover:text-brand-emerald-300 border-white/10" },
+    { key: "snapchat", label: "سناب شات", href: socials.snapchat, style: "bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-300 border-yellow-500/30" },
+    { key: "twitter", label: "إكس (تويتر)", href: content.socials?.twitter || "", style: "bg-white/5 hover:bg-brand-emerald-500/20 text-slate-300 hover:text-brand-emerald-300 border-white/10" },
+    { key: "tiktok", label: "تيك توك", href: content.socials?.tiktok || "", style: "bg-white/5 hover:bg-brand-emerald-500/20 text-slate-300 hover:text-brand-emerald-300 border-white/10" },
+    { key: "youtube", label: "يوتيوب", href: content.socials?.youtube || "", style: "bg-white/5 hover:bg-brand-emerald-500/20 text-slate-300 hover:text-brand-emerald-300 border-white/10" },
+    { key: "linkedin", label: "لينكدإن", href: content.socials?.linkedin || "", style: "bg-white/5 hover:bg-brand-emerald-500/20 text-slate-300 hover:text-brand-emerald-300 border-white/10" },
+  ]
+    .map((item) => ({ ...item, href: sanitizeSafeUrl(item.href, "") }))
+    .filter((item) => Boolean(item.href));
 
   return (
     <footer id="contact" className="bg-brand-dark-950 border-t border-white/[0.07] relative pt-16 pb-28 lg:pb-12 font-ibm" dir="rtl">
@@ -45,8 +66,8 @@ export default function Footer() {
                 />
               </div>
               <div>
-                <h3 className="font-alexandria font-bold text-[#F5F2EB] text-base leading-snug">أحمد الشوا</h3>
-                <p className="text-xs text-brand-amber-300 font-medium">{INSTRUCTOR_INFO.title}</p>
+                <h3 className="font-alexandria font-bold text-[#F5F2EB] text-base leading-snug">{brandName}</h3>
+                <p className="text-xs text-brand-amber-300 font-medium">{brandTitle}</p>
               </div>
             </div>
 
@@ -55,7 +76,7 @@ export default function Footer() {
             </p>
 
             <p className="text-xs sm:text-sm text-stone-400 leading-relaxed">
-              منصة استشارية وتدريبية متخصصة في التسويق الرقمي وتطوير المبيعات وبناء المشاريع في السوق السعودي.
+              {footerDescription}
             </p>
 
             <div className="space-y-2 pt-1">
@@ -141,7 +162,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-brand-amber-400 shrink-0" />
-                <span>متاح للمواعيد والاستشارات: السبت - الخميس</span>
+                <span>{workingHours}</span>
               </li>
             </ul>
           </div>
@@ -153,41 +174,23 @@ export default function Footer() {
               الحسابات الرسمية
             </h4>
             <div className="flex items-center gap-2 flex-wrap">
-              {/* Instagram */}
-              <a
-                href={INSTRUCTOR_INFO.socials.instagram}
-                target="_blank"
-                rel="noreferrer"
-                className="px-3 py-2 rounded-xl bg-white/5 hover:bg-brand-emerald-500/20 text-slate-300 hover:text-brand-emerald-300 border border-white/10 flex items-center gap-1.5 transition-colors text-xs font-semibold"
-              >
-                <span>إنستغرام</span>
-              </a>
-
-              {/* Threads */}
-              <a
-                href={INSTRUCTOR_INFO.socials.threads}
-                target="_blank"
-                rel="noreferrer"
-                className="px-3 py-2 rounded-xl bg-white/5 hover:bg-brand-emerald-500/20 text-slate-300 hover:text-brand-emerald-300 border border-white/10 flex items-center gap-1.5 transition-colors text-xs font-semibold"
-              >
-                <span>ثريدز</span>
-              </a>
-
-              {/* Snapchat */}
-              <a
-                href={INSTRUCTOR_INFO.socials.snapchat}
-                target="_blank"
-                rel="noreferrer"
-                className="px-3 py-2 rounded-xl bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 flex items-center gap-1.5 transition-colors text-xs font-semibold"
-              >
-                <span>سناب شات</span>
-              </a>
+              {socialLinks.map((social) => (
+                <a
+                  key={social.key}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`px-3 py-2 rounded-xl border flex items-center gap-1.5 transition-colors text-xs font-semibold ${social.style}`}
+                >
+                  <span>{social.label}</span>
+                </a>
+              ))}
 
               {/* WhatsApp Direct */}
               <a
                 href={`https://wa.me/${contactWhatsapp}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="w-full px-3 py-2 rounded-xl bg-brand-emerald-600/30 text-brand-emerald-400 border border-brand-emerald-500/40 flex items-center justify-center gap-2 hover:bg-brand-emerald-600/50 transition-colors text-xs font-bold"
               >
                 <Send className="w-3.5 h-3.5" />
@@ -209,7 +212,7 @@ export default function Footer() {
           </div>
 
           <p className="text-center sm:text-right text-xs">
-            جميع الحقوق محفوظة © 2026 المستشار أحمد الشوا
+            جميع الحقوق محفوظة © {copyrightYear} المستشار {brandName}
           </p>
         </div>
       </div>

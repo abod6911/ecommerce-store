@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
 import { Cairo, Tajawal, Amiri } from "next/font/google";
-import dynamic from "next/dynamic";
+import PublicSiteShell from "@/components/layout/PublicSiteShell";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { AudioProvider } from "@/context/AudioContext";
 import { UserAuthProvider } from "@/context/UserAuthContext";
 import { SupabaseAuthProvider } from "@/context/SupabaseAuthContext";
 import { SiteContentProvider } from "@/context/SiteContentContext";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
-import MobileActionBar from "@/components/layout/MobileActionBar";
-
-// Dynamically load client-only modals & audio player to eliminate main thread blocking on mobile
-const CartDrawer = dynamic(() => import("@/components/common/CartDrawer"), { ssr: false });
-const GlobalAudioPlayer = dynamic(() => import("@/components/audio/GlobalAudioPlayer"), { ssr: false });
-const AbandonedCartModal = dynamic(() => import("@/components/marketing/AbandonedCartModal"), { ssr: false });
 
 const tajawalFont = Tajawal({
   subsets: ["arabic"],
@@ -96,24 +88,13 @@ export default function RootLayout({
       dir="rtl"
       className={`dark scroll-smooth ${tajawalFont.variable} ${cairoFont.variable} ${amiriFont.variable}`}
     >
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://images.unsplash.com" />
-      </head>
       <body className="bg-brand-dark-900 text-slate-100 antialiased min-h-screen flex flex-col font-ibm selection:bg-brand-amber-400 selection:text-slate-950">
         <SupabaseAuthProvider>
           <SiteContentProvider>
             <UserAuthProvider>
               <CartProvider>
                 <AudioProvider>
-                  <Header />
-                  <main className="flex-grow pt-16 sm:pt-20 pb-16 lg:pb-0">{children}</main>
-                  <Footer />
-                  <CartDrawer />
-                  <GlobalAudioPlayer />
-                  <AbandonedCartModal />
-                  <MobileActionBar />
+                  <PublicSiteShell>{children}</PublicSiteShell>
                 </AudioProvider>
               </CartProvider>
             </UserAuthProvider>

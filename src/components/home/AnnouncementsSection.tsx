@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Megaphone, Calendar, Clock, MapPin, ArrowUpLeft } from "lucide-react";
 import { useSiteContent, AnnouncementItem } from "@/context/SiteContentContext";
+import { sanitizeSafeUrl } from "@/lib/security";
 
 const TYPE_LABELS: Record<AnnouncementItem["type"], string> = {
   MEETING: "اجتماع قادم",
@@ -103,7 +104,7 @@ export default function AnnouncementsSection() {
               {item.ctaLabel && (
                 <div>
                   <Link
-                    href={item.ctaHref || "/#booking"}
+                    href={sanitizeSafeUrl(item.ctaHref, "/#booking")}
                     className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-alexandria font-bold text-xs transition-colors"
                   >
                     <span>{item.ctaLabel}</span>

@@ -4,16 +4,30 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useSiteContent } from "@/context/SiteContentContext";
 import { getAssetPath } from "@/lib/utils";
 import MobileMenuTrigger from "@/components/navigation/MobileMenuTrigger";
 import MobileNavDrawer from "@/components/navigation/MobileNavDrawer";
 
 export default function Header() {
   const { itemCount, setIsCartOpen } = useCart();
+  const { content } = useSiteContent();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const brandName = content.settings?.brandName || "أحمد الشوا";
+  const brandTitle = content.settings?.brandTitle || "مستشار ومدرب تسويق رقمي";
+  const brandBadge = content.settings?.brandBadge || "TVTC معتمد";
+  const showPauseBanner = Boolean(
+    content.settings?.sitePaused && content.settings?.pauseBannerText?.trim()
+  );
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-brand-dark-950/95 backdrop-blur-xl border-b border-white/[0.07] font-ibm" dir="rtl">
+      {showPauseBanner && (
+        <div className="bg-brand-amber-500/15 border-b border-brand-amber-500/30 px-4 py-1.5 text-center text-[11px] sm:text-xs font-semibold text-brand-amber-200">
+          {content.settings.pauseBannerText}
+        </div>
+      )}
       <div className="max-w-[1380px] mx-auto px-3 sm:px-6 lg:px-10">
         <div className="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-4">
           {/* Brand Logo */}
@@ -29,14 +43,16 @@ export default function Header() {
             <div className="flex flex-col text-right">
               <div className="flex items-center gap-2">
                 <span className="font-alexandria font-bold text-[#F5F2EB] text-sm sm:text-base group-hover:text-brand-amber-300 transition-colors whitespace-nowrap">
-                  أحمد الشوا
+                  {brandName}
                 </span>
-                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-brand-dark-850 text-brand-amber-300 border border-brand-amber-500/25 whitespace-nowrap">
-                  TVTC معتمد
-                </span>
+                {brandBadge && (
+                  <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-brand-dark-850 text-brand-amber-300 border border-brand-amber-500/25 whitespace-nowrap">
+                    {brandBadge}
+                  </span>
+                )}
               </div>
               <span className="text-[10px] sm:text-[11px] text-stone-400 font-normal whitespace-nowrap hidden xs:block">
-                مستشار ومدرب تسويق رقمي
+                {brandTitle}
               </span>
             </div>
           </Link>

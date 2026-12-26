@@ -142,7 +142,7 @@ export default function AdminSidebar({ onNavigate }: { onNavigate?: () => void }
           <div className="space-y-0.5">
             <span className="font-bold text-xs text-white block">أحمد الشوا</span>
             <span className="text-[10px] text-brand-emerald-400 font-medium block">
-              المدير العام والمستشار المعتمد
+              جلسة محمية • قفل تلقائي (30 د)
             </span>
           </div>
           <ShieldCheck className="w-5 h-5 text-brand-amber-400 shrink-0" />

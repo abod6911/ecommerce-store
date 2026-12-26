@@ -8,11 +8,14 @@ import {
   COURSES_DATA,
   TRAINING_TRACKS_DATA,
   CONSULTATION_SERVICES,
+  MEDIA_FEATURES_DATA,
   BookItem,
   CourseItem,
   TrainingTrackItem,
   ConsultationService,
+  MediaFeatureItem,
 } from "@/data/mockData";
+import { safeStorageGet, safeStorageRemove, safeStorageSet, sanitizeSafeUrl } from "@/lib/security";
 
 export interface CustomBlockItem {
   id: string;
@@ -36,6 +39,52 @@ export interface AnnouncementItem {
   isActive: boolean;
 }
 
+export interface SiteStatItem {
+  id: string;
+  label: string;
+  sublabel: string;
+  value: number;
+  prefix: string;
+  suffix: string;
+  decimals: number;
+}
+
+export interface SiteSocials {
+  instagram: string;
+  threads: string;
+  snapchat: string;
+  twitter: string;
+  tiktok: string;
+  youtube: string;
+  linkedin: string;
+}
+
+export interface VisibleSectionsMap {
+  announcements: boolean;
+  mediaMarquee: boolean;
+  books: boolean;
+  courses: boolean;
+  services: boolean;
+  booking: boolean;
+  about: boolean;
+  mediaFeatures: boolean;
+  customBlocks: boolean;
+}
+
+export interface SiteSettings {
+  brandName: string;
+  brandTitle: string;
+  brandBadge: string;
+  workingHours: string;
+  footerDescription: string;
+  heroImage: string;
+  aboutImage: string;
+  sitePaused: boolean;
+  pauseBannerText: string;
+  bookingEnabled: boolean;
+  visibleSections: VisibleSectionsMap;
+}
+
 export interface SiteContentState {
   hero: {
     headlineLine1: string;
@@ -53,7 +102,13 @@ export interface SiteContentState {
     basePrice: number;
     extraHourPrice: number;
     baseDurationLabel: string;
+    inPersonSlots: string[];
+    onlineSlots: string[];
   };
+  socials: SiteSocials;
+  stats: SiteStatItem[];
+  mediaFeatures: MediaFeatureItem[];
+  settings: SiteSettings;
   books: BookItem[];
   courses: CourseItem[];
   services: TrainingTrackItem[];
@@ -61,6 +116,76 @@ export interface SiteContentState {
   customBlocks: CustomBlockItem[];
   announcements: AnnouncementItem[];
 }
+
+export const DEFAULT_VISIBLE_SECTIONS: VisibleSectionsMap = {
+  announcements: true,
+  mediaMarquee: true,
+  books: true,
+  courses: true,
+  services: true,
+  booking: true,
+  about: true,
+  mediaFeatures: true,
+  customBlocks: true,
+};
+
+export const DEFAULT_STATS: SiteStatItem[] = [
+  {
+    id: "stat-trainees",
+    label: "متدرب ومستفيد",
+    sublabel: "في برامج التسويق والمبيعات",
+    value: 5000,
+    prefix: "+",
+    suffix: "",
+    decimals: 0,
+  },
+  {
+    id: "stat-years",
+    label: "عاماً من الخبرة العملية",
+    sublabel: "استشارات وتدريب في السوق السعودي",
+    value: 20,
+    prefix: "+",
+    suffix: "",
+    decimals: 0,
+  },
+  {
+    id: "stat-satisfaction",
+    label: "نسبة رضا العملاء",
+    sublabel: "تقييمات الجلسات والدورات التدريبية",
+    value: 98.7,
+    prefix: "",
+    suffix: "%",
+    decimals: 1,
+  },
+];
+
+export const DEFAULT_SOCIALS: SiteSocials = {
+  instagram: INSTRUCTOR_INFO.socials.instagram || "",
+  threads: INSTRUCTOR_INFO.socials.threads || "",
+  snapchat: INSTRUCTOR_INFO.socials.snapchat || "",
+  twitter: "",
+  tiktok: "",
+  youtube: "",
+  linkedin: "",
+};
+
+export const DEFAULT_SETTINGS: SiteSettings = {
+  brandName: "أحمد الشوا",
+  brandTitle: "مستشار ومدرب تسويق رقمي",
+  brandBadge: "TVTC معتمد",
+  workingHours: "متاح للمواعيد والاستشارات: السبت - الخميس",
+  footerDescription:
+    "منصة استشارية وتدريبية متخصصة في التسويق الرقمي وتطوير المبيعات وبناء المشاريع في السوق السعودي.",
+  heroImage: "/images/ahmed-alshawa-hero.jpg",
+  aboutImage: "/images/ahmed-alshawa-about.jpg",
+  sitePaused: false,
+  pauseBannerText: "",
+  bookingEnabled: true,
+  visibleSections: DEFAULT_VISIBLE_SECTIONS,
+};
+
+export const DEFAULT_IN_PERSON_SLOTS = ["11:00 ص", "04:30 م", "06:00 م", "08:30 م"];
+export const DEFAULT_ONLINE_SLOTS = ["10:30 ص", "03:00 م", "05:15 م", "07:30 م", "09:00 م"];
 
 const DEFAULT_SITE_CONTENT: SiteContentState = {
   hero: {
@@ -80,7 +205,13 @@ const DEFAULT_SITE_CONTENT: SiteContentState = {
     basePrice: 800,
     extraHourPrice: 200,
     baseDurationLabel: "ساعتين",
+    inPersonSlots: DEFAULT_IN_PERSON_SLOTS,
+    onlineSlots: DEFAULT_ONLINE_SLOTS,
   },
+  socials: DEFAULT_SOCIALS,
+  stats: DEFAULT_STATS,
+  mediaFeatures: MEDIA_FEATURES_DATA,
+  settings: DEFAULT_SETTINGS,
   books: BOOKS_DATA,
   courses: COURSES_DATA,
   services: TRAINING_TRACKS_DATA,
@@ -95,9 +226,15 @@ interface SiteContentContextType {
   content: SiteContentState;
   isLoaded: boolean;
   isCloudSynced: boolean;
+  hasUnsavedChanges: boolean;
   lastSavedAt: string | null;
   updateHero: (hero: Partial<SiteContentState["hero"]>) => void;
   updateConsultationPricing: (pricing: Partial<SiteContentState["consultationPricing"]>) => void;
+  updateSocials: (socials: Partial<SiteSocials>) => void;
+  updateSettings: (settings: Partial<SiteSettings>) => void;
+  updateVisibleSections: (patch: Partial<VisibleSectionsMap>) => void;
+  setStats: (stats: SiteStatItem[]) => void;
+  setMediaFeatures: (items: MediaFeatureItem[]) => void;
   setBooks: (books: BookItem[]) => void;
   setCourses: (courses: CourseItem[]) => void;
   setServices: (services: TrainingTrackItem[]) => void;
@@ -113,22 +250,76 @@ interface SiteContentContextType {
 const SiteContentContext = createContext<SiteContentContextType | undefined>(undefined);
 
 function mergeWithDefaults(parsed: any): SiteContentState {
+  const incomingSettings = parsed?.settings || {};
+  const incomingPricing = parsed?.consultationPricing || {};
   return {
     ...DEFAULT_SITE_CONTENT,
     ...parsed,
     hero: { ...DEFAULT_SITE_CONTENT.hero, ...(parsed?.hero || {}) },
     consultationPricing: {
       ...DEFAULT_SITE_CONTENT.consultationPricing,
-      ...(parsed?.consultationPricing || {}),
+      ...incomingPricing,
+      inPersonSlots:
+        Array.isArray(incomingPricing.inPersonSlots) && incomingPricing.inPersonSlots.length > 0
+          ? incomingPricing.inPersonSlots
+          : DEFAULT_IN_PERSON_SLOTS,
+      onlineSlots:
+        Array.isArray(incomingPricing.onlineSlots) && incomingPricing.onlineSlots.length > 0
+          ? incomingPricing.onlineSlots
+          : DEFAULT_ONLINE_SLOTS,
     },
-    books: Array.isArray(parsed?.books) && parsed.books.length > 0 ? parsed.books : DEFAULT_SITE_CONTENT.books,
-    courses: Array.isArray(parsed?.courses) && parsed.courses.length > 0 ? parsed.courses : DEFAULT_SITE_CONTENT.courses,
-    services: Array.isArray(parsed?.services) && parsed.services.length > 0 ? parsed.services : DEFAULT_SITE_CONTENT.services,
+    socials: {
+      instagram: sanitizeSafeUrl(parsed?.socials?.instagram ?? DEFAULT_SOCIALS.instagram, ""),
+      threads: sanitizeSafeUrl(parsed?.socials?.threads ?? DEFAULT_SOCIALS.threads, ""),
+      snapchat: sanitizeSafeUrl(parsed?.socials?.snapchat ?? DEFAULT_SOCIALS.snapchat, ""),
+      twitter: sanitizeSafeUrl(parsed?.socials?.twitter ?? DEFAULT_SOCIALS.twitter, ""),
+      tiktok: sanitizeSafeUrl(parsed?.socials?.tiktok ?? DEFAULT_SOCIALS.tiktok, ""),
+      youtube: sanitizeSafeUrl(parsed?.socials?.youtube ?? DEFAULT_SOCIALS.youtube, ""),
+      linkedin: sanitizeSafeUrl(parsed?.socials?.linkedin ?? DEFAULT_SOCIALS.linkedin, ""),
+    },
+    stats:
+      Array.isArray(parsed?.stats) && parsed.stats.length > 0
+        ? parsed.stats
+        : DEFAULT_STATS,
+    mediaFeatures:
+      Array.isArray(parsed?.mediaFeatures) && parsed.mediaFeatures.length > 0
+        ? parsed.mediaFeatures
+        : MEDIA_FEATURES_DATA,
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...incomingSettings,
+      visibleSections: {
+        ...DEFAULT_VISIBLE_SECTIONS,
+        ...(incomingSettings?.visibleSections || {}),
+      },
+    },
+    books:
+      Array.isArray(parsed?.books) && parsed.books.length > 0
+        ? parsed.books
+        : DEFAULT_SITE_CONTENT.books,
+    courses:
+      Array.isArray(parsed?.courses) && parsed.courses.length > 0
+        ? parsed.courses
+        : DEFAULT_SITE_CONTENT.courses,
+    services:
+      Array.isArray(parsed?.services) && parsed.services.length > 0
+        ? parsed.services
+        : DEFAULT_SITE_CONTENT.services,
     consultations: Array.isArray(parsed?.consultations)
       ? parsed.consultations
       : DEFAULT_SITE_CONTENT.consultations,
-    customBlocks: Array.isArray(parsed?.customBlocks) ? parsed.customBlocks : [],
-    announcements: Array.isArray(parsed?.announcements) ? parsed.announcements : [],
+    customBlocks: Array.isArray(parsed?.customBlocks)
+      ? parsed.customBlocks.map((b: any) => ({
+          ...b,
+          ctaHref: sanitizeSafeUrl(b?.ctaHref, "/#booking"),
+        }))
+      : [],
+    announcements: Array.isArray(parsed?.announcements)
+      ? parsed.announcements.map((a: any) => ({
+          ...a,
+          ctaHref: sanitizeSafeUrl(a?.ctaHref, "/#booking"),
+        }))
+      : [],
   };
 }
 
@@ -136,23 +327,20 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
   const [content, setContent] = useState<SiteContentState>(DEFAULT_SITE_CONTENT);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isCloudSynced, setIsCloudSynced] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
     const loadInitial = async () => {
-      // 1. Load local cache immediately for instant paint
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw && active) {
-          setContent(mergeWithDefaults(JSON.parse(raw)));
+      if (typeof window !== "undefined") {
+        const local = safeStorageGet<any>(window.localStorage, STORAGE_KEY, null);
+        if (local && active) {
+          setContent(mergeWithDefaults(local));
         }
-      } catch (e) {
-        console.warn("Failed to load site content from storage:", e);
       }
 
-      // 2. If Supabase is configured, pull latest published content for all visitors
       if (isSupabaseConfigured) {
         try {
           const { data, error } = await (supabase.from("site_content") as any)
@@ -165,9 +353,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
             setContent(merged);
             setIsCloudSynced(true);
             setLastSavedAt(data.updated_at || null);
-            try {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-            } catch {}
+            safeStorageSet(window.localStorage, STORAGE_KEY, merged);
           }
         } catch (err) {
           console.warn("Cloud site content sync skipped:", err);
@@ -195,21 +381,21 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
 
   const persist = (next: SiteContentState) => {
     setContent(next);
+    setHasUnsavedChanges(true);
     setLastSavedAt(new Date().toISOString());
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch (e) {
-      console.warn("Failed to save site content:", e);
+    if (typeof window !== "undefined") {
+      safeStorageSet(window.localStorage, STORAGE_KEY, next);
     }
   };
 
   const saveToCloudNow = async (): Promise<{ success: boolean; error?: string }> => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(content));
-    } catch {}
+    if (typeof window !== "undefined") {
+      safeStorageSet(window.localStorage, STORAGE_KEY, content);
+    }
 
     if (!isSupabaseConfigured) {
       setIsCloudSynced(false);
+      setHasUnsavedChanges(false);
       setLastSavedAt(new Date().toISOString());
       return { success: true };
     }
@@ -227,6 +413,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
         };
       }
       setIsCloudSynced(true);
+      setHasUnsavedChanges(false);
       setLastSavedAt(new Date().toISOString());
       return { success: true };
     } catch (err: any) {
@@ -263,6 +450,40 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
     });
   };
 
+  const updateSocials = (socials: Partial<SiteSocials>) => {
+    persist({ ...content, socials: { ...content.socials, ...socials } });
+  };
+
+  const updateSettings = (settings: Partial<SiteSettings>) => {
+    persist({
+      ...content,
+      settings: {
+        ...content.settings,
+        ...settings,
+        visibleSections: {
+          ...content.settings.visibleSections,
+          ...(settings.visibleSections || {}),
+        },
+      },
+    });
+  };
+
+  const updateVisibleSections = (patch: Partial<VisibleSectionsMap>) => {
+    persist({
+      ...content,
+      settings: {
+        ...content.settings,
+        visibleSections: {
+          ...content.settings.visibleSections,
+          ...patch,
+        },
+      },
+    });
+  };
+
+  const setStats = (stats: SiteStatItem[]) => persist({ ...content, stats });
+  const setMediaFeatures = (mediaFeatures: MediaFeatureItem[]) =>
+    persist({ ...content, mediaFeatures });
   const setBooks = (books: BookItem[]) => persist({ ...content, books });
   const setCourses = (courses: CourseItem[]) => persist({ ...content, courses });
   const setServices = (services: TrainingTrackItem[]) => persist({ ...content, services });
@@ -275,9 +496,10 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
 
   const resetToDefaults = () => {
     setContent(DEFAULT_SITE_CONTENT);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {}
+    setHasUnsavedChanges(false);
+    if (typeof window !== "undefined") {
+      safeStorageRemove(window.localStorage, STORAGE_KEY);
+    }
   };
 
   return (
@@ -286,9 +508,15 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
         content,
         isLoaded,
         isCloudSynced,
+        hasUnsavedChanges,
         lastSavedAt,
         updateHero,
         updateConsultationPricing,
+        updateSocials,
+        updateSettings,
+        updateVisibleSections,
+        setStats,
+        setMediaFeatures,
         setBooks,
         setCourses,
         setServices,

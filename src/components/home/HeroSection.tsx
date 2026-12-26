@@ -9,8 +9,11 @@ import { getAssetPath } from "@/lib/utils";
 
 export default function HeroSection() {
   const { content } = useSiteContent();
-  const { hero, books, courses, consultationPricing } = content;
+  const { hero, books, courses, consultationPricing, settings } = content;
   const primaryBookPrice = books[0]?.price ?? 50;
+  const heroImage = settings?.heroImage || "/images/ahmed-alshawa-hero.jpg";
+  const brandName = settings?.brandName || "أحمد الشوا";
+  const brandBadge = settings?.brandBadge || "TVTC معتمد";
 
   const heroOfferings = [
     {
@@ -114,8 +117,8 @@ export default function HeroSection() {
             <div className="mx-auto max-w-lg w-full rounded-2xl bg-brand-dark-900 border border-brand-emerald-500/20 p-3.5">
               <div className="relative aspect-[4/4.3] rounded-xl overflow-hidden bg-brand-dark-950">
                 <img
-                  src={getAssetPath("/images/ahmed-alshawa-hero.jpg")}
-                  alt="أحمد الشوا - مستشار ومدرب تسويق رقمي معتمد"
+                  src={getAssetPath(heroImage)}
+                  alt={`${brandName} - مستشار ومدرب تسويق رقمي معتمد`}
                   className="w-full h-full object-cover object-top"
                   decoding="async"
                   fetchPriority="high"
@@ -126,15 +129,17 @@ export default function HeroSection() {
               <div className="pt-3.5 pb-1 px-2 flex items-center justify-between gap-3 text-right">
                 <div>
                   <p className="font-alexandria font-bold text-sm sm:text-base text-[#F5F2EB]">
-                    أحمد الشوا
+                    {brandName}
                   </p>
                   <p className="text-xs text-stone-400 mt-0.5">
                     مستشار ومدرب تسويق رقمي — جدة (حضورياً وعن بُعد)
                   </p>
                 </div>
-                <span className="text-[11px] font-medium text-brand-amber-300 border border-brand-amber-500/30 bg-brand-dark-850 px-3 py-1 rounded-lg shrink-0">
-                  TVTC معتمد
-                </span>
+                {brandBadge && (
+                  <span className="text-[11px] font-medium text-brand-amber-300 border border-brand-amber-500/30 bg-brand-dark-850 px-3 py-1 rounded-lg shrink-0">
+                    {brandBadge}
+                  </span>
+                )}
               </div>
             </div>
           </div>

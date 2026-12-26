@@ -41,12 +41,11 @@ import { useSupabaseAuth } from "@/context/SupabaseAuthContext";
 import { useUserAuth } from "@/context/UserAuthContext";
 import DigitalInvoiceModal, { InvoiceData } from "@/components/account/DigitalInvoiceModal";
 import DrmWatermarkPlayer from "@/components/account/DrmWatermarkPlayer";
-import AdminDelegationModal from "@/components/account/AdminDelegationModal";
 import { SkeletonCard, SkeletonRow } from "@/components/common/SkeletonLoader";
-import { updateUserProfile } from "@/app/actions/admin-actions";
+import { updateUserProfile } from "@/app/actions/store-actions";
 import { soundFx } from "@/lib/audio-feedback";
 
-type AccountTab = "profile" | "courses" | "orders" | "consultations" | "delegation";
+type AccountTab = "profile" | "courses" | "orders" | "consultations";
 
 export default function AccountPage() {
   const { profile, isAdmin, isSuperAdmin, updateProfileLocal, setSuperAdminRole, setAdminRole } = useSupabaseAuth();
@@ -69,8 +68,6 @@ export default function AccountPage() {
 
   const [playerModalOpen, setPlayerModalOpen] = useState(false);
   const [selectedCourseTitle, setSelectedCourseTitle] = useState("");
-
-  const [delegationModalOpen, setDelegationModalOpen] = useState(false);
 
   useEffect(() => {
     if (profile) {
@@ -230,22 +227,6 @@ export default function AccountPage() {
             <Calendar className="w-4 h-4 text-brand-amber-400" />
             <span>مواعيدي والاستشارات ({activeBookings.length})</span>
           </button>
-
-          {/* Tab 5: Admin Role Delegation (Visible ONLY to Super Admin) */}
-          {isSuperAdmin && (
-            <button
-              type="button"
-              onClick={() => handleTabChange("delegation")}
-              className={`px-5 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 shrink-0 border border-brand-amber-400/50 ${
-                activeTab === "delegation"
-                  ? "bg-gradient-to-r from-brand-amber-500/20 to-brand-amber-600/20 text-brand-amber-300 shadow-gold-glow"
-                  : "text-brand-amber-400/90 hover:text-brand-amber-300 bg-brand-amber-400/5"
-              }`}
-            >
-              <Crown className="w-4 h-4 text-brand-amber-400" />
-              <span>إدارة الصلاحيات والمسؤولين</span>
-            </button>
-          )}
         </div>
 
         {/* TAB 1: Profile & Security */}
@@ -706,90 +687,6 @@ export default function AccountPage() {
             </div>
           </div>
         )}
-
-        {/* TAB 5: Admin Role Delegation (Super Admin View) */}
-        {activeTab === "delegation" && isSuperAdmin && (
-          <div className="space-y-6">
-            <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-brand-dark-900 via-brand-dark-850 to-brand-amber-950/30 border-2 border-brand-amber-400 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-              <div className="space-y-1 text-right">
-                <div className="flex items-center gap-2 text-brand-amber-300 font-bold text-xs">
-                  <Crown className="w-4 h-4 text-brand-amber-400" />
-                  <span>مركز التحكم وتفويض الصلاحيات (Super Admin Access)</span>
-                </div>
-                <h3 className="font-alexandria font-bold text-lg sm:text-xl text-white">
-                  إدارة المسؤولين والمشرفين مع سجل التدقيق المشفر
-                </h3>
-                <p className="text-xs text-slate-300 max-w-xl">
-                  يمكنك منح وسحب صلاحيات إدارة المتجر والطلبات للموظفين والمساعدين بعد إدخال رمز الحماية الرئيسي (Master Passkey).
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundFx.playClick();
-                  setDelegationModalOpen(true);
-                }}
-                className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-brand-amber-400 via-brand-amber-500 to-brand-amber-600 text-slate-950 font-alexandria font-bold text-xs sm:text-sm shadow-gold-glow hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0"
-              >
-                <KeyRound className="w-4 h-4" />
-                <span>إدارة الصلاحيات</span>
-              </button>
-            </div>
-
-            {/* Active Admins Registry */}
-            <div className="p-6 rounded-3xl bg-brand-dark-900 border border-white/10 space-y-4">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <h4 className="font-alexandria font-bold text-sm text-white flex items-center gap-2">
-                  <Users className="w-4 h-4 text-brand-emerald-400" />
-                  <span>المسؤولون النشطون في النظام:</span>
-                </h4>
-                <span className="text-xs text-brand-amber-400 font-mono font-bold">2 مسؤولي عمليات</span>
-              </div>
-
-              <div className="divide-y divide-white/5 text-xs">
-                <div className="py-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-brand-amber-400 text-slate-950 font-black flex items-center justify-center">
-                      أ
-                    </div>
-                    <div>
-                      <p className="font-bold text-white">أحمد الشوا (مالك المنصة)</p>
-                      <p className="text-slate-400 font-mono">admin@ahmedalshawa.com</p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-brand-amber-400 text-slate-950 font-black text-[10px]">
-                    Super Admin
-                  </span>
-                </div>
-
-                <div className="py-3 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-brand-emerald-500 text-slate-950 font-black flex items-center justify-center">
-                      ف
-                    </div>
-                    <div>
-                      <p className="font-bold text-white">م. فهد السلمي (إدارة العمليات)</p>
-                      <p className="text-slate-400 font-mono">manager@alshawa.com</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-full bg-brand-emerald-500/20 text-brand-emerald-300 border border-brand-emerald-500/40 font-bold text-[10px]">
-                      Admin
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setDelegationModalOpen(true)}
-                      className="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30 transition-colors"
-                    >
-                      تعديل
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* MODALS */}
@@ -805,11 +702,6 @@ export default function AccountPage() {
         isOpen={playerModalOpen}
         onClose={() => setPlayerModalOpen(false)}
         courseTitle={selectedCourseTitle}
-      />
-
-      <AdminDelegationModal
-        isOpen={delegationModalOpen}
-        onClose={() => setDelegationModalOpen(false)}
       />
     </div>
   );

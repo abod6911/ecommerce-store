@@ -1,7 +1,5 @@
-"use client";
+import { notFound } from "next/navigation";
 
-import AccountPage from "@/app/account/page";
-
-export default function DashboardPage() {
-  return <AccountPage />;
+export default function BlockedDashboardPage() {
+  notFound();
 }

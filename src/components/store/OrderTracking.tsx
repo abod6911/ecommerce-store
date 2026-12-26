@@ -3,19 +3,13 @@
 import React, { useState } from "react";
 import {
   Truck,
-  Package,
   CheckCircle2,
-  Clock,
-  MapPin,
   Search,
   ExternalLink,
-  ShieldCheck,
-  Sparkles,
-  Phone,
   Copy,
-  Check
+  Check,
+  ShieldCheck,
 } from "lucide-react";
-import { formatSAR } from "@/lib/utils";
 import { useUserAuth, ShippingOrderRecord } from "@/context/UserAuthContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -28,6 +22,7 @@ const COURIER_INFO = {
 export default function OrderTracking() {
   const { shippingOrders } = useUserAuth();
   const [searchCode, setSearchCode] = useState("");
+  const [phoneSuffix, setPhoneSuffix] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<ShippingOrderRecord | null>(shippingOrders[0] || null);
   const [notFoundMsg, setNotFoundMsg] = useState("");
   const [copiedTrack, setCopiedTrack] = useState(false);
@@ -35,13 +30,20 @@ export default function OrderTracking() {
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     const query = searchCode.trim().toLowerCase();
-    if (!query) return;
+    const cleanSuffix = phoneSuffix.replace(/\D/g, "").slice(-4);
+
+    if (!query || cleanSuffix.length < 4) {
+      setSelectedOrder(null);
+      setNotFoundMsg("لحماية خصوصية الطلب، يرجى إدخال رقم الطلب وآخر 4 أرقام من رقم الجوال معاً.");
+      return;
+    }
 
     // 1. Try secure Supabase RPC first when cloud DB is configured
     if (isSupabaseConfigured) {
       try {
         const { data } = await (supabase as any).rpc("track_order_public", {
           p_order_number: searchCode.trim(),
+          p_phone_suffix: cleanSuffix,
         });
         if (Array.isArray(data) && data.length > 0) {
           const row = data[0];
@@ -72,19 +74,21 @@ export default function OrderTracking() {
       }
     }
 
-    // 2. Search both customer's own orders and locally recorded admin orders
-    let ordersPool: ShippingOrderRecord[] = [...shippingOrders];
+    // 2. Search locally recorded orders with mandatory last-4-phone verification when phone exists
+    type PoolRecord = ShippingOrderRecord & { phoneDigits?: string };
+    let ordersPool: PoolRecord[] = shippingOrders.map((o) => ({ ...o }));
     try {
       const savedAdminOrders = localStorage.getItem("ahmed_admin_orders");
       if (savedAdminOrders) {
         const parsed = JSON.parse(savedAdminOrders) as any[];
-        const mapped: ShippingOrderRecord[] = parsed.map((o) => ({
+        const mapped: PoolRecord[] = parsed.map((o) => ({
           id: o.id,
           orderNumber: o.orderNumber,
           items: [o.bookTitle],
           totalPrice: o.totalPrice,
           courier: o.courierName === "LOCAL_DRIVER" ? "SMSA" : o.courierName,
           trackingNumber: o.trackingCode || o.orderNumber,
+          phoneDigits: String(o.customerPhone || "").replace(/\D/g, ""),
           status:
             o.shippingStatus === "DELIVERED"
               ? "DELIVERED"
@@ -101,18 +105,26 @@ export default function OrderTracking() {
       }
     } catch {}
 
-    const found = ordersPool.find(
-      (o) =>
+    const found = ordersPool.find((o) => {
+      const matchesCode =
         o.orderNumber.toLowerCase() === query ||
-        o.orderNumber.toLowerCase().includes(query) ||
-        o.trackingNumber.toLowerCase().includes(query)
-    );
+        o.trackingNumber.toLowerCase() === query;
+      if (!matchesCode) return false;
+      if (o.phoneDigits && o.phoneDigits.length >= 4) {
+        return o.phoneDigits.slice(-4) === cleanSuffix;
+      }
+      // Customer's own browser record (already stored only on their device)
+      return shippingOrders.some((own) => own.orderNumber === o.orderNumber);
+    });
+
     if (found) {
       setSelectedOrder(found);
       setNotFoundMsg("");
     } else {
       setSelectedOrder(null);
-      setNotFoundMsg(`لم يتم العثور على شحنة بالرقم "${searchCode.trim()}". يرجى التحقق من الرقم أو التواصل معنا عبر الواتساب للمتابعة.`);
+      setNotFoundMsg(
+        `لم يتم العثور على طلب مطابق للرقم "${searchCode.trim()}" وآخر 4 أرقام من الجوال. يرجى التأكد من البيانات أو التواصل معنا عبر الواتساب.`
+      );
     }
   };
 
@@ -149,7 +161,7 @@ export default function OrderTracking() {
   return (
     <div className="rounded-3xl bg-brand-dark-850/90 border border-brand-emerald-500/25 p-6 sm:p-8 space-y-6 shadow-2xl backdrop-blur-xl text-right font-ibm" dir="rtl">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-amber-400/10 border border-brand-amber-400/30 text-brand-amber-300 text-xs font-bold">
             <Truck className="w-3.5 h-3.5 text-brand-amber-400" />
@@ -158,23 +170,40 @@ export default function OrderTracking() {
           <h3 className="font-alexandria font-bold text-lg text-white">
             تتبع مسار طلبك وموقع الشحنة المباشر
           </h3>
+          <p className="text-[11px] text-stone-400 flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-brand-emerald-400 shrink-0" />
+            <span>يتطلب التحقق إدخال رقم الطلب وآخر 4 أرقام من الجوال لحماية خصوصيتك.</span>
+          </p>
         </div>
 
-        {/* Quick Search Form */}
-        <form onSubmit={handleSearch} className="relative w-full sm:w-72">
+        {/* Privacy-Hardened Search Form */}
+        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto">
           <input
             type="text"
             value={searchCode}
             onChange={(e) => setSearchCode(e.target.value)}
-            placeholder="أدخل رقم الطلب أو التتبع..."
-            className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-emerald-500 transition-all font-mono"
+            placeholder="رقم الطلب أو التتبع"
+            aria-label="رقم الطلب أو التتبع"
+            className="w-full sm:w-48 px-3.5 py-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-emerald-500 transition-all font-mono"
+          />
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={4}
+            value={phoneSuffix}
+            onChange={(e) => setPhoneSuffix(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            placeholder="آخر 4 أرقام من الجوال"
+            aria-label="آخر 4 أرقام من الجوال"
+            dir="ltr"
+            className="w-full sm:w-40 px-3.5 py-2.5 rounded-xl bg-brand-dark-950 border border-white/15 text-xs text-white placeholder:text-slate-500 text-center focus:outline-none focus:ring-2 focus:ring-brand-emerald-500 transition-all font-mono"
           />
           <button
             type="submit"
             aria-label="بحث عن الطلب"
-            className="absolute left-2.5 top-2.5 text-slate-400 hover:text-brand-amber-300 transition-colors"
+            className="px-4 py-2.5 rounded-xl bg-brand-amber-500 hover:bg-brand-amber-400 text-[#070909] font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
           >
             <Search className="w-4 h-4" />
+            <span>بحث</span>
           </button>
         </form>
       </div>
@@ -204,7 +233,6 @@ export default function OrderTracking() {
           {/* 4-Stage Live Progress Bar */}
           <div className="py-4">
             <div className="relative">
-              {/* Progress Line */}
               <div className="absolute top-5 right-6 left-6 h-1 bg-white/10 -z-0">
                 <div
                   className="h-full bg-gradient-to-r from-brand-amber-400 to-brand-emerald-400 transition-all duration-700"
@@ -212,7 +240,6 @@ export default function OrderTracking() {
                 />
               </div>
 
-              {/* Steps Nodes */}
               <div className="grid grid-cols-4 gap-2 relative z-10 text-center">
                 {STEPS.map((step, idx) => {
                   const isDone = idx <= currentStep;
@@ -273,7 +300,9 @@ export default function OrderTracking() {
         </div>
       ) : (
         <div className="p-8 text-center text-slate-300 text-xs space-y-2">
-          <p>{notFoundMsg || "أدخل رقم طلبك أو بوليصة الشحن لمتابعة حالة الشحنة."}</p>
+          <p>
+            {notFoundMsg || "أدخل رقم طلبك وآخر 4 أرقام من الجوال لمتابعة حالة الشحنة بأمان."}
+          </p>
         </div>
       )}
     </div>

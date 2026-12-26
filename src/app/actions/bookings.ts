@@ -2,6 +2,13 @@
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Database, ConsultationStatus } from "@/lib/supabase/types";
+import {
+  sanitizeText,
+  isValidEmail,
+  isValidSaudiPhone,
+  normalizeSaudiPhone,
+  checkRateLimit,
+} from "@/lib/security";
 
 export type BookingRecord = Database["public"]["Tables"]["consultation_bookings"]["Row"];
 export type BookingUpdate = Database["public"]["Tables"]["consultation_bookings"]["Update"];
@@ -83,7 +90,8 @@ export async function createConsultationBooking(bookingData: {
   sessionType: "in_person_jeddah" | "online_zoom";
   sessionDate: string;
   timeSlot: string;
-  priceSar: number;
+  extraHours?: number;
+  priceSar?: number;
   intakeData?: {
     business_field?: string;
     social_links?: string;
@@ -91,25 +99,44 @@ export async function createConsultationBooking(bookingData: {
     budget?: string;
   };
 }) {
+  const cleanName = sanitizeText(bookingData.clientName, 120);
+  const cleanPhone = normalizeSaudiPhone(bookingData.clientPhone || "");
+  const cleanEmail = bookingData.clientEmail ? sanitizeText(bookingData.clientEmail, 160) : null;
+  const cleanDate = sanitizeText(bookingData.sessionDate, 40);
+  const cleanSlot = sanitizeText(bookingData.timeSlot, 30);
+
+  if (!cleanName || !isValidSaudiPhone(cleanPhone)) {
+    return { success: false, error: "يرجى إدخال اسم ورقم جوال صحيحين." };
+  }
+  if (cleanEmail && !isValidEmail(cleanEmail)) {
+    return { success: false, error: "صيغة البريد الإلكتروني غير صحيحة." };
+  }
+
+  const rate = checkRateLimit(`srv-booking:${cleanPhone}`, 5, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    return { success: false, error: `تم تجاوز الحد المسموح. يرجى المحاولة بعد ${rate.retryAfterSec} ثانية.` };
+  }
+
+  // Enforce server-side consultation pricing (never trust client-supplied price)
+  const extraHours = Math.max(0, Math.min(8, Math.floor(Number(bookingData.extraHours) || 0)));
+  const authoritativePriceSar = 800 + extraHours * 200;
+  const normalizedSessionType =
+    bookingData.sessionType === "online_zoom" ? "online_zoom" : "in_person_jeddah";
+
   const supabase = createServerSupabaseClient();
-  const randomMeetingId = Math.floor(10000000000 + Math.random() * 90000000000);
-  const zoomUrl =
-    bookingData.sessionType === "online_zoom"
-      ? `https://zoom.us/j/${randomMeetingId}?pwd=VIP_SHAWA_${Math.floor(1000 + Math.random() * 9000)}`
-      : null;
 
   const { data, error } = await (supabase.from("consultation_bookings") as any)
     .insert({
-      client_name: bookingData.clientName,
-      client_phone: bookingData.clientPhone,
-      client_email: bookingData.clientEmail || null,
-      session_type: bookingData.sessionType,
-      session_date: bookingData.sessionDate,
-      time_slot: bookingData.timeSlot,
-      price_sar: bookingData.priceSar,
+      client_name: cleanName,
+      client_phone: cleanPhone,
+      client_email: cleanEmail,
+      session_type: normalizedSessionType,
+      session_date: cleanDate,
+      time_slot: cleanSlot,
+      price_sar: authoritativePriceSar,
       payment_status: "pending",
       payment_method: "whatsapp",
-      zoom_url: zoomUrl,
+      zoom_url: null,
       status: "upcoming",
       intake_data: bookingData.intakeData || {},
     })
@@ -118,7 +145,7 @@ export async function createConsultationBooking(bookingData: {
 
   if (error) {
     console.error("Error creating booking:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "تعذر إنشاء الحجز حالياً." };
   }
 
   return { success: true, booking: data };

@@ -2,6 +2,15 @@
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Database, ShippingStatus, CourierProvider, PaymentStatus, PaymentMethod } from "@/lib/supabase/types";
+import {
+  sanitizeText,
+  isValidEmail,
+  isValidSaudiPhone,
+  normalizeSaudiPhone,
+  checkRateLimit,
+  computeVerifiedOrderTotal,
+  generateSecureOrderNumber,
+} from "@/lib/security";
 
 export type OrderRecord = Database["public"]["Tables"]["book_orders"]["Row"];
 export type OrderUpdate = Database["public"]["Tables"]["book_orders"]["Update"];
@@ -86,37 +95,64 @@ export async function createBookOrder(orderData: {
   shippingAddress: string;
   bookTitle: string;
   quantity?: number;
-  amountSar: number;
+  items?: Array<{ id: string; quantity: number }>;
+  amountSar?: number;
   paymentMethod: PaymentMethod;
   notes?: string;
 }) {
+  const cleanName = sanitizeText(orderData.customerName, 120);
+  const cleanPhone = normalizeSaudiPhone(orderData.customerPhone || "");
+  const cleanEmail = orderData.customerEmail ? sanitizeText(orderData.customerEmail, 160) : null;
+  const cleanCity = sanitizeText(orderData.shippingCity, 60);
+  const cleanAddress = sanitizeText(orderData.shippingAddress, 250);
+  const cleanTitle = sanitizeText(orderData.bookTitle, 250);
+  const cleanNotes = orderData.notes ? sanitizeText(orderData.notes, 400) : null;
+
+  if (!cleanName || !isValidSaudiPhone(cleanPhone) || !cleanAddress) {
+    return { success: false, error: "يرجى التحقق من صحة الاسم ورقم الجوال والعنوان." };
+  }
+  if (cleanEmail && !isValidEmail(cleanEmail)) {
+    return { success: false, error: "صيغة البريد الإلكتروني غير صحيحة." };
+  }
+
+  const rate = checkRateLimit(`srv-order:${cleanPhone}`, 5, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    return { success: false, error: `تم تجاوز الحد المسموح. يرجى المحاولة بعد ${rate.retryAfterSec} ثانية.` };
+  }
+
+  const safeQuantity = Math.max(1, Math.min(50, Math.floor(Number(orderData.quantity) || 1)));
+  const verifiedPricing = computeVerifiedOrderTotal({
+    items: orderData.items,
+    quantity: safeQuantity,
+    shippingCity: cleanCity,
+  });
+
   const supabase = createServerSupabaseClient();
-  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-  const orderNumber = `SHW-${randomSuffix}`;
+  const orderNumber = generateSecureOrderNumber();
 
   const { data, error } = await (supabase.from("book_orders") as any)
     .insert({
       order_number: orderNumber,
-      customer_name: orderData.customerName,
-      customer_phone: orderData.customerPhone,
-      customer_email: orderData.customerEmail || null,
-      shipping_city: orderData.shippingCity,
-      shipping_address: orderData.shippingAddress,
-      book_title: orderData.bookTitle,
-      quantity: orderData.quantity || 1,
-      amount_sar: orderData.amountSar,
+      customer_name: cleanName,
+      customer_phone: cleanPhone,
+      customer_email: cleanEmail,
+      shipping_city: cleanCity,
+      shipping_address: cleanAddress,
+      book_title: cleanTitle,
+      quantity: safeQuantity,
+      amount_sar: verifiedPricing.totalSar,
       payment_method: orderData.paymentMethod,
       payment_status: "pending",
       shipping_status: "processing",
-      courier_name: "SMSA",
-      notes: orderData.notes || null,
+      courier_name: cleanCity === "جدة" ? "LOCAL_DRIVER" : "SMSA",
+      notes: cleanNotes,
     })
     .select()
     .single();
 
   if (error) {
     console.error("Error creating book order:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "تعذر إنشاء الطلب حالياً." };
   }
 
   return { success: true, order: data };

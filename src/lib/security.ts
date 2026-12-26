@@ -1,4 +1,23 @@
-import { BOOKS_DATA, COURSES_DATA, SAUDI_CITIES } from "@/data/mockData";
+import { BOOKS_DATA, COURSES_DATA } from "@/data/mockData";
+
+export const MAX_IMPORT_JSON_BYTES = 1024 * 1024; // 1 MB max for JSON backup imports
+
+/**
+ * Allow only safe URL schemes (relative single-slash paths, hash anchors, https, http, mailto, tel).
+ * Rejects javascript:, data:, vbscript:, and protocol-relative // URLs to prevent XSS.
+ */
+export function sanitizeSafeUrl(url: string | null | undefined, fallback = "#"): string {
+  if (!url || typeof url !== "string") return fallback;
+  const cleaned = url.replace(/[\u0000-\u001F\u007F]/g, "").trim();
+  if (!cleaned) return fallback;
+  if (/^\/(?!\/)/.test(cleaned) || /^#/.test(cleaned)) {
+    return cleaned;
+  }
+  if (/^(https?:|mailto:|tel:)/i.test(cleaned)) {
+    return cleaned;
+  }
+  return fallback;
+}
 
 /**
  * Strip HTML tags, control characters, and limit string length to prevent XSS/injection.
@@ -10,6 +29,125 @@ export function sanitizeText(input: string | null | undefined, maxLength = 300):
     .replace(/[<>]/g, "")
     .trim()
     .slice(0, maxLength);
+}
+
+/**
+ * Neutralize CSV formula injection (Excel / Google Sheets DDE/formula execution)
+ * and properly quote RFC-4180 CSV cells.
+ */
+export function escapeCsvCell(value: unknown): string {
+  let text = String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+  if (/^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Cryptographically strong order reference (SHW-XXXXXX), avoiding predictable 4-digit IDs.
+ */
+export function generateSecureOrderNumber(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(6);
+  const cryptoApi = typeof globalThis !== "undefined" ? globalThis.crypto : undefined;
+
+  if (cryptoApi && typeof cryptoApi.getRandomValues === "function") {
+    cryptoApi.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+
+  let suffix = "";
+  for (let i = 0; i < bytes.length; i++) {
+    suffix += alphabet[bytes[i] % alphabet.length];
+  }
+  return `SHW-${suffix}`;
+}
+
+/**
+ * Safe Web Storage wrappers (handles QuotaExceededError, private-browsing SecurityError, bad JSON).
+ */
+export function safeStorageGet<T>(
+  storage: Storage | null | undefined,
+  key: string,
+  fallback: T
+): T {
+  if (!storage) return fallback;
+  try {
+    const raw = storage.getItem(key);
+    if (raw === null) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function safeStorageSet(
+  storage: Storage | null | undefined,
+  key: string,
+  value: unknown
+): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function safeStorageRemove(
+  storage: Storage | null | undefined,
+  key: string
+): void {
+  if (!storage) return;
+  try {
+    storage.removeItem(key);
+  } catch {}
+}
+
+/**
+ * PBKDF2-SHA256 key derivation via Web Crypto API for local preview passphrase verification.
+ */
+export async function pbkdf2Hex(
+  password: string,
+  salt: string,
+  iterations = 120000
+): Promise<string> {
+  const encoder = new TextEncoder();
+  const keyMaterial = await window.crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const derivedBits = await window.crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: encoder.encode(salt),
+      iterations,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    256
+  );
+  return Array.from(new Uint8Array(derivedBits))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * Generate a random hex salt using CSPRNG.
+ */
+export function generateRandomSaltHex(byteLength = 16): string {
+  const bytes = new Uint8Array(byteLength);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 /**

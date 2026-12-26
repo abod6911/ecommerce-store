@@ -12,12 +12,31 @@ export interface LiveRevenueMetrics {
   lastUpdated: string;
 }
 
-export async function getLiveRevenueMetrics(): Promise<LiveRevenueMetrics> {
+async function requireAdminSession() {
   const supabase = createServerSupabaseClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+  if (error || !user) {
+    throw new Error("Unauthorized: Authentication required");
+  }
+  const { data: profile } = await (supabase.from("profiles") as any)
+    .select("role")
+    .eq("id", user.id)
+    .single();
+  if (!profile || (profile.role !== "admin" && profile.role !== "super_admin")) {
+    throw new Error("Forbidden: Admin access required");
+  }
+  return supabase;
+}
+
+export async function getLiveRevenueMetrics(): Promise<LiveRevenueMetrics> {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
   try {
+    const supabase = await requireAdminSession();
     // 1. Fetch This Month's Paid Book Orders
     const { data: monthOrders } = await (supabase.from("book_orders") as any)
       .select("amount_sar, quantity")

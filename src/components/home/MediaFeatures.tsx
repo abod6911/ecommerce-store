@@ -3,9 +3,16 @@
 import React from "react";
 import { Tv, Radio } from "lucide-react";
 import { MEDIA_FEATURES_DATA } from "@/data/mockData";
+import { useSiteContent } from "@/context/SiteContentContext";
 import { getAssetPath } from "@/lib/utils";
 
 export default function MediaFeatures() {
+  const { content } = useSiteContent();
+  const items =
+    content.mediaFeatures && content.mediaFeatures.length > 0
+      ? content.mediaFeatures
+      : MEDIA_FEATURES_DATA;
+  const brandName = content.settings?.brandName || "أحمد الشوا";
   return (
     <section id="media" className="py-14 sm:py-16 bg-brand-dark-950 border-t border-white/[0.06] font-ibm" dir="rtl">
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 space-y-10">
@@ -27,7 +34,7 @@ export default function MediaFeatures() {
 
         {/* Media Grid Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {MEDIA_FEATURES_DATA.map((item) => (
+          {items.map((item) => (
             <div
               key={item.id}
               className="rounded-2xl bg-brand-dark-850 border border-white/[0.08] hover:border-brand-amber-500/30 p-5 flex flex-col justify-between transition-colors group text-right"
@@ -68,7 +75,7 @@ export default function MediaFeatures() {
 
               <div className="pt-4 mt-4 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-stone-400">
                 <span>{item.badge}</span>
-                <span className="text-brand-amber-300 font-medium">أحمد الشوا</span>
+                <span className="text-brand-amber-300 font-medium">{brandName}</span>
               </div>
             </div>
           ))}
